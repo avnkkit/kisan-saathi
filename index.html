@@ -10,6 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2219%22 fill=%22%23F4C430%22/%3E%3Cpath d=%22M20 21c-6 0-9-4-9-9 6 0 9 4 9 9z%22 fill=%22%232E9E66%22/%3E%3Cpath d=%22M20 18c5 0 8-3.4 8-8-5 0-8 3.4-8 8z%22 fill=%22%2317643F%22/%3E%3C/svg%3E">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Kisan Saathi</title>
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&family=Yatra+One&display=swap">
@@ -871,7 +872,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space
   let lang = 'hi', place = 'patna', busy = false, voiceOn = true;
   let history = [];                       // [{role, content}]
   let memo = { intent: null, crop: null }; // offline follow-up context
-  let dict = null, tts = null, sample = null, ttsLangs = null, nativeRec = null, listening = false, heard = '';
+  let dictLang = true, dict = null, tts = null, sample = null, ttsLangs = null, nativeRec = null, listening = false, heard = '';
 
   const setStatus = k => { statusEl.textContent = T.status[k][lang]; };
   const setHint = (html) => { hint.innerHTML = html; };
@@ -1061,23 +1062,88 @@ Kisan Saathi:`;
       setTimeout(done, 2000);
     });
   }
+  /* Real Hindi / Punjabi speech audio, so the answer never falls to an English voice
+     (an English voice skips Hindi letters and reads only the numbers). */
+  const player = new Audio();
+  player.preload = 'auto';
+  let cloudOk = true, unlocked = false;
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function unlockAudio() {
+    // Phones only allow sound that starts from a tap: play a silent clip on the first tap so later answers can play.
+    if (unlocked) return; unlocked = true;
+    try { player.src = SILENT; const pr = player.play(); if (pr) pr.catch(() => {}); } catch {}
+    try { if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch {}
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+
+  function chunks(parts) {
+    const out = []; let cur = '';
+    const sep = lang === 'pa' ? '। ' : '। ';
+    parts.forEach(p => {
+      if (p.length > 190) { if (cur) { out.push(cur); cur = ''; } p.match(/.{1,180}(\s|$)/g).forEach(x => out.push(x.trim())); return; }
+      if (cur && (cur + sep + p).length > 190) { out.push(cur); cur = p; } else cur = cur ? cur + sep + p : p;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function speakCloud(parts, id) {
+    if (!cloudOk) return Promise.resolve(false);
+    const list = chunks(parts), tl = lang === 'pa' ? 'pa' : 'hi';
+    return new Promise(resolve => {
+      let i = 0, started = false;
+      const fail = (hard) => { if (!started) { if (hard) cloudOk = false; resolve(false); } else setStatus('ready'); };
+      const next = () => {
+        if (id !== speakId) return;
+        if (i >= list.length) { setStatus('ready'); return; }
+        player.onended = next;
+        player.onerror = () => { if (id === speakId) fail(true); };
+        player.src = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + tl + '&q=' + encodeURIComponent(list[i++]);
+        const male = gender === 'male';
+        try { player.preservesPitch = !male; player.mozPreservesPitch = !male; player.webkitPreservesPitch = !male; } catch {}
+        player.defaultPlaybackRate = male ? 0.84 : 1; player.playbackRate = male ? 0.84 : 1;
+        const pr = player.play();
+        (pr || Promise.resolve()).then(() => {
+          if (!started) { started = true; setStatus('speak'); resolve(true); }
+        }).catch(err => { if (id === speakId) fail(!(err && err.name === 'NotAllowedError')); });
+      };
+      next();
+      setTimeout(() => { if (!started && id === speakId) { player.onerror = player.onended = null; try { player.pause(); } catch {} fail(false); } }, 6000);
+    });
+  }
+  function realMaleVoice() {
+    const pv = pickVoice(LANGS[lang].synth);
+    return pv && !pv.approx && gender === 'male' ? pv : null;
+  }
+
   let speakId = 0;
   async function speak(text) {
     const parts = phrases(text);
     if (!parts.length) return;
+    stopSpeaking();
     const id = ++speakId;
+    setStatus('speak');
     await voicesReady();
     if (id !== speakId) return;
-    // Prefer an Indian voice installed on the device: a real Hindi accent and a male/female choice.
+    // 1. A real male Hindi voice on this device, if the male voice is chosen.
+    if (realMaleVoice() && speakNative(parts)) return;
+    // 2. Online Hindi / Punjabi speech audio: same clear Indian voice on every phone and laptop.
+    if (await speakCloud(parts, id)) return;
+    if (id !== speakId) return;
+    // 3. Any Hindi voice installed on the device. 4. Claude's voice, only where it supports the language.
     if (speakNative(parts)) return;
     if (speakClaude(parts)) return;
     setStatus('ready');
     markEngine();
     const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
-    setHint((lang === 'pa' ? 'No Punjabi voice is installed on this device, so answers are shown as text. ' : 'No Hindi voice is installed on this device, so answers are shown as text. ')
+    setHint((lang === 'pa' ? 'No Punjabi voice is available here, so answers are shown as text. ' : 'No Hindi voice is available here, so answers are shown as text. ')
       + (mac ? 'Add one in <b>Settings › Accessibility › Spoken Content › System Voice</b>.' : 'Add one in your device’s <b>text-to-speech settings</b> (Google Text-to-speech on Android).'));
   }
-  function stopSpeaking() { try { tts && tts.stop(); } catch {} try { synth && synth.cancel(); } catch {} }
+  function stopSpeaking() {
+    speakId++;
+    try { player.onended = player.onerror = null; player.pause(); } catch {}
+    try { tts && tts.stop(); } catch {}
+    try { synth && synth.cancel(); } catch {}
+  }
   $('spk').addEventListener('click', () => {
     voiceOn = !voiceOn;
     $('spk').setAttribute('aria-pressed', String(voiceOn));
@@ -1110,10 +1176,11 @@ Kisan Saathi:`;
     if (dict) {
       if (listening || dict.active()) { dict.stop().catch(() => {}); return; }
       heard = ''; q.value = '';
-      dict.start({ language: LANGS[lang].dict }).then(() => setListening(true)).catch(e => {
+      dict.start(dictLang ? { language: LANGS[lang].dict } : undefined).then(() => setListening(true)).catch(e => {
         const c = e && e.code;
         if (c === 'not_granted') { dict = null; markEngine(); noMic('Microphone permission was declined.'); }
-        else if (c === 'unavailable') noMic(lang === 'pa' ? 'Punjabi voice input isn’t available here yet. Try हिन्दी or type.' : 'Voice input isn’t available right now.');
+        else if (c === 'unavailable' && dictLang) { dictLang = false; setListening(false); setHint('<b>Tap the mic once more</b> to start listening.'); }
+        else if (c === 'unavailable') noMic('Voice input isn’t available right now.');
         else if (c === 'dismissed') noMic('Microphone prompt was closed. Tap the mic to try again.');
         else noMic('Couldn’t start the microphone.');
       });
@@ -1123,10 +1190,22 @@ Kisan Saathi:`;
     if (SR) {
       if (listening && nativeRec) { nativeRec.stop(); return; }
       try {
-        nativeRec = new SR(); nativeRec.lang = LANGS[lang].synth; nativeRec.interimResults = true; nativeRec.continuous = false;
+        unlockAudio(); nativeRec = new SR(); nativeRec.lang = LANGS[lang].synth; nativeRec.maxAlternatives = 1; nativeRec.interimResults = true; nativeRec.continuous = false;
         let finalTxt = '';
         nativeRec.onresult = ev => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; } q.value = (finalTxt + ' ' + interim).trim(); };
-        nativeRec.onerror = ev => { nativeRec = null; noMic(ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Microphone isn’t allowed in this view.' : 'Couldn’t hear clearly.'); };
+        nativeRec.onerror = ev => {
+          nativeRec = null;
+          const msg = {
+            'not-allowed': 'Microphone is blocked. Click the lock icon next to the address bar, allow the microphone, then tap the mic again.',
+            'service-not-allowed': 'Speech recognition is turned off on this device. On iPhone or Mac, turn on Dictation in Settings, or use Chrome.',
+            'audio-capture': 'No microphone was found. Check that one is connected.',
+            'network': 'Speech recognition needs internet and works best in Google Chrome.',
+            'no-speech': 'Didn’t hear anything. Tap the mic and speak a little louder.',
+            'aborted': 'Stopped listening.',
+            'language-not-supported': 'This language isn’t supported for voice here. Try हिन्दी.',
+          }[ev.error] || 'Couldn’t hear clearly. Tap the mic and try again.';
+          noMic(msg);
+        };
         nativeRec.onend = () => { if (listening) finishHeard(); nativeRec = null; };
         nativeRec.start(); setListening(true);
       } catch { noMic('Voice input isn’t available in this browser.'); }
@@ -1160,8 +1239,8 @@ Kisan Saathi:`;
     eB.textContent = sample ? 'Answers: Claude AI' : 'Answers: offline demo';
     eB.className = sample ? 'ok' : '';
     const pv = pickVoice(LANGS[lang].synth);
-    eO.textContent = pv ? 'Voice: ' + pv.voice.name.replace(/\s*\(.*\)\s*/, ' ').trim() + (pv.approx && gender === 'male' ? ' (deeper)' : '') : claudeSpeaks() ? 'Voice: Claude' : (synth && !synth.getVoices().length) ? 'Voice: loading' : 'Voice: text only';
-    eO.className = (pv || claudeSpeaks()) ? 'ok' : '';
+    eO.textContent = (cloudOk && !window.claude) ? (lang === 'pa' ? 'Voice: Punjabi' : 'Voice: Hindi') + (gender === 'male' ? ' · male' : ' · female') : pv ? 'Voice: ' + pv.voice.name.replace(/\s*\(.*\)\s*/, ' ').trim() + (pv.approx && gender === 'male' ? ' (deeper)' : '') : claudeSpeaks() ? 'Voice: Claude' : (synth && !synth.getVoices().length) ? 'Voice: loading' : 'Voice: text only';
+    eO.className = ((cloudOk && !window.claude) || pv || claudeSpeaks()) ? 'ok' : '';
     if (!dict && !SR) setHint('Voice input isn’t available here. ' + (matchMedia('(pointer: coarse)').matches ? 'Use the <b>mic on your phone keyboard</b>, or tap a sample question.' : 'Type your question or tap a sample question.'));
   }
 
