@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Kisan Saathi: a multilingual voice AI assistant for Indian farmers. Ask about mandi prices, weather, government schemes and farming in Hindi, Bhojpuri or Punjabi.">
+<meta property="og:title" content="Kisan Saathi">
+<meta property="og:description" content="Your farming partner, just one voice away.">
+<meta property="og:image" content="assets/farmer.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2219%22 fill=%22%23F4C430%22/%3E%3Cpath d=%22M20 21c-6 0-9-4-9-9 6 0 9 4 9 9z%22 fill=%22%232E9E66%22/%3E%3Cpath d=%22M20 18c5 0 8-3.4 8-8-5 0-8 3.4-8 8z%22 fill=%22%2317643F%22/%3E%3C/svg%3E">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Kisan Saathi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&family=Yatra+One&display=swap">
+<style>
+/* Layout: a printed village-poster feel — cream paper ground matching the illustration, flat cobalt / marigold / rose / leaf blocks, the demo phone as the centrepiece. */
+:root {
+  --bg: #FFF6E5;          /* the illustration's own paper */
+  --bg-2: #FCEBC8;        /* deeper wheat band */
+  --surface: #FFFCF5;
+  --ink: #1D2145;         /* indigo ink */
+  --ink-soft: #545873;
+  --line: #EAD9B6;
+  --cobalt: #2347A0;      /* the globe */
+  --on-cobalt: #FFF6E5;
+  --marigold: #F4C430;    /* the saree */
+  --on-marigold: #1D2145;
+  --rose: #EC6AA6;        /* bird + flower */
+  --leaf: #2E9E66;        /* the stems */
+  --leaf-deep: #17643F;
+  --clay: #D1563D;        /* sun-baked skin + soil */
+  --art-ground: #FFF6E5;
+  --art-radius: 0px;
+  --art-pad: 0px;
+  --bubble-user: #2347A0;
+  --bubble-user-ink: #FFF6E5;
+  --bubble-bot: #FFFCF5;
+  --shadow: 0 1px 0 rgba(29,33,69,.06), 0 18px 40px -22px rgba(29,33,69,.35);
+
+  --f-display: "Baloo 2", "Mukta", system-ui, sans-serif;
+  --f-body: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+  --f-deva: "Yatra One", "Baloo 2", "Mukta", serif;
+
+  --step--1: clamp(.85rem, .82rem + .15vw, .95rem);
+  --step-0: clamp(1rem, .96rem + .2vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + .5vw, 1.45rem);
+  --step-2: clamp(1.5rem, 1.3rem + 1vw, 2.1rem);
+  --step-3: clamp(2rem, 1.6rem + 2vw, 3.1rem);
+  --step-4: clamp(2.5rem, 1.8rem + 3.4vw, 4.4rem);
+  --radius: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11163A; --bg-2: #182052; --surface: #1A2250; --ink: #FBEFD6; --ink-soft: #BDB9D3; --line: #2C3670;
+    --cobalt: #7D9BFF; --on-cobalt: #0E1333; --marigold: #F6CE4A; --on-marigold: #1D2145; --rose: #F48DBD;
+    --leaf: #4CC488; --leaf-deep: #8FE0B5; --clay: #F07A5E; --art-radius: 28px; --art-pad: 10px;
+    --bubble-user: #7D9BFF; --bubble-user-ink: #0E1333; --bubble-bot: #222B5E;
+    --shadow: 0 18px 40px -22px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11163A; --bg-2: #182052; --surface: #1A2250; --ink: #FBEFD6; --ink-soft: #BDB9D3; --line: #2C3670;
+  --cobalt: #7D9BFF; --on-cobalt: #0E1333; --marigold: #F6CE4A; --on-marigold: #1D2145; --rose: #F48DBD;
+  --leaf: #4CC488; --leaf-deep: #8FE0B5; --clay: #F07A5E; --art-radius: 28px; --art-pad: 10px;
+  --bubble-user: #7D9BFF; --bubble-user-ink: #0E1333; --bubble-bot: #222B5E;
+  --shadow: 0 18px 40px -22px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: var(--step-0); line-height: 1.6; overflow-x: clip; }
+html { overflow-x: clip; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--bg); }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; border-radius: 8px; }
+.wrap { max-width: 1180px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.section { padding-block: clamp(64px, 9vw, 120px); }
+section[id] { scroll-margin-top: 80px; }
+.eyebrow { font-family: var(--f-display); font-weight: 700; font-size: var(--step--1); letter-spacing: .12em; text-transform: uppercase; color: var(--clay); display: inline-flex; align-items: center; gap: 10px; }
+.eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 3px; background: currentColor; }
+.deva { font-family: var(--f-deva); font-weight: 400; letter-spacing: 0; }
+.lead { font-size: var(--step-1); color: var(--ink-soft); max-width: 60ch; line-height: 1.5; }
+.sec-head { display: grid; gap: 14px; max-width: 760px; margin-bottom: clamp(32px, 5vw, 56px); }
+.sec-head h2 { font-size: var(--step-3); }
+.sec-head .deva { color: var(--leaf); font-size: var(--step-1); }
+
+/* progress bar */
+.progress { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 4px; z-index: 70; background: linear-gradient(90deg, var(--leaf), var(--marigold), var(--rose)); transform-origin: 0 50%; transform: scaleX(0); }
+@supports (animation-timeline: scroll()) {
+  .progress { animation: grow linear both; animation-timeline: scroll(root); }
+}
+@keyframes grow { to { transform: scaleX(1); } }
+
+/* header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 66px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand-mark { width: 38px; height: 38px; flex: none; }
+.brand-name { font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; line-height: 1; }
+.brand-name small { display: block; font-family: var(--f-deva); font-weight: 400; font-size: .8rem; color: var(--leaf); margin-top: 3px; }
+.nav { display: flex; gap: 4px; align-items: center; }
+.nav a { text-decoration: none; font-weight: 500; padding: 8px 12px; border-radius: 999px; color: var(--ink-soft); }
+.nav a:hover { color: var(--ink); background: var(--bg-2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; cursor: pointer; text-decoration: none; font-family: var(--f-display); font-weight: 700; font-size: 1.05rem; padding: 12px 22px; border-radius: 999px; transition: transform .2s ease, box-shadow .2s ease; }
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--cobalt); color: var(--on-cobalt); box-shadow: 0 10px 24px -12px var(--cobalt); }
+.btn-sun { background: var(--marigold); color: var(--on-marigold); }
+.btn-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.top .btn { padding: 9px 18px; font-size: .98rem; }
+@media (max-width: 920px) { .nav { display: none; } }
+
+/* hero */
+.hero { position: relative; overflow: hidden; padding-block: clamp(36px, 6vw, 80px) clamp(48px, 6vw, 80px); }
+.hero .wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+.hero-copy { display: grid; gap: 22px; min-width: 0; isolation: isolate; }
+.hero h1 { font-size: var(--step-4); font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--cobalt); position: relative; white-space: nowrap; }
+.hero h1 em::after { content: ""; position: absolute; left: 0; right: 0; bottom: .04em; height: .16em; background: var(--marigold); border-radius: 99px; z-index: -1; }
+.hero .deva-line { font-family: var(--f-deva); font-size: var(--step-2); color: var(--leaf); line-height: 1.3; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-langs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-soft); font-size: var(--step--1); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; color: var(--ink); }
+.hero-art { position: relative; min-width: 0; }
+.hero-art figure { margin: 0; background: var(--art-ground); border-radius: var(--art-radius); padding: var(--art-pad); position: relative; }
+.hero-art img { display: block; width: 100%; height: auto; border-radius: calc(var(--art-radius) - 6px); }
+.say { position: absolute; font-family: var(--f-body); font-weight: 500; font-size: clamp(.8rem, .7rem + .4vw, 1rem); padding: 10px 14px; border-radius: 18px; box-shadow: var(--shadow); max-width: 62%; line-height: 1.35; animation: bob 5s ease-in-out infinite; }
+.say b { font-family: var(--f-display); }
+.say-q { top: -4%; left: -2%; background: var(--surface); color: var(--ink); border-bottom-left-radius: 4px; }
+.say-a { bottom: 6%; right: -2%; background: var(--cobalt); color: var(--on-cobalt); border-bottom-right-radius: 4px; animation-delay: -2.5s; }
+.say-a small { display: block; opacity: .8; font-size: .78em; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.cog { position: absolute; width: clamp(54px, 7vw, 86px); top: 8%; right: 6%; animation: spin 26s linear infinite; z-index: 2; }
+@keyframes spin { to { rotate: 360deg; } }
+@supports (animation-timeline: scroll()) {
+  .hero-art figure { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
+}
+@keyframes drift { to { transform: translateY(60px) scale(.97); } }
+@media (max-width: 860px) {
+  .hero .wrap { grid-template-columns: 1fr; }
+  .hero-art { order: -1; margin-top: 18px; }
+  .say { max-width: 70%; }
+}
+
+/* crop marquee */
+.marquee { background: var(--cobalt); color: var(--on-cobalt); overflow: hidden; padding-block: 14px; transform: rotate(-1.2deg); margin-block: -6px 0; position: relative; z-index: 3; }
+.marquee-track { display: flex; gap: 40px; width: max-content; animation: slide 38s linear infinite; font-family: var(--f-display); font-weight: 700; font-size: var(--step-1); white-space: nowrap; }
+.marquee-track span { display: inline-flex; gap: 10px; align-items: baseline; }
+.marquee-track .deva { color: var(--marigold); }
+.marquee-track i { font-style: normal; color: var(--rose); }
+@keyframes slide { to { transform: translateX(-50%); } }
+
+/* reveal on scroll */
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+  .reveal-l { animation: from-left linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  .reveal-r { animation: from-right linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  .pop { animation: pop linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+}
+@keyframes rise { from { opacity: .2; transform: translateY(56px) scale(.98); } }
+@keyframes from-left { from { opacity: .2; transform: translateX(-60px) rotate(-2deg); } }
+@keyframes from-right { from { opacity: .2; transform: translateX(60px) rotate(2deg); } }
+@keyframes pop { from { opacity: .3; transform: scale(.85) rotate(-4deg); } }
+.io .reveal, .io .reveal-l, .io .reveal-r, .io .pop { transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.io .reveal:not(.in) { opacity: .2; transform: translateY(40px); }
+.io .reveal-l:not(.in) { opacity: .2; transform: translateX(-40px); }
+.io .reveal-r:not(.in) { opacity: .2; transform: translateX(40px); }
+.io .pop:not(.in) { opacity: .3; transform: scale(.9); }
+
+/* demo */
+.demo { background: var(--bg-2); position: relative; overflow: hidden; }
+.demo .wrap { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+.demo-copy { display: grid; gap: 20px; min-width: 0; }
+.demo-copy h2 { font-size: var(--step-3); }
+.try-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.try-list li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.try-list .n { width: 34px; height: 34px; border-radius: 50%; background: var(--marigold); color: var(--on-marigold); display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; }
+.note { font-size: var(--step--1); color: var(--ink-soft); border-left: 3px solid var(--clay); padding-left: 12px; max-width: 54ch; }
+
+.phone { background: var(--surface); border-radius: 32px; box-shadow: var(--shadow), 0 0 0 1px var(--line); overflow: hidden; display: flex; flex-direction: column; min-width: 0; max-width: 560px; width: 100%; justify-self: center; }
+.ph-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: var(--leaf-deep); color: #FFF6E5; }
+:root[data-theme="dark"] .ph-head { color: #0E1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ph-head { color: #0E1333; } }
+.ph-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--marigold); display: grid; place-items: center; flex: none; }
+.ph-title { font-family: var(--f-display); font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
+.ph-status { font-size: .8rem; opacity: .9; display: flex; align-items: center; gap: 6px; }
+.ph-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); }
+.ph-spk { margin-left: auto; background: rgba(255,255,255,.16); border: 0; border-radius: 999px; padding: 8px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; font-weight: 500; color: inherit; }
+.ph-spk[aria-pressed="false"] { opacity: .65; }
+.ph-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.langs { display: inline-flex; background: var(--bg-2); border-radius: 999px; padding: 4px; gap: 2px; }
+.langs button { border: 0; background: transparent; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: .95rem; color: var(--ink-soft); }
+.langs button[aria-checked="true"] { background: var(--cobalt); color: var(--on-cobalt); }
+.place { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ink-soft); }
+.place select { font: inherit; color: var(--ink); background: var(--bg-2); border: 0; border-radius: 999px; padding: 6px 10px; }
+.chat { height: clamp(320px, 48vh, 440px); overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; overscroll-behavior: contain; }
+.msg { max-width: 86%; padding: 11px 15px; border-radius: 20px; line-height: 1.5; animation: msg-in .35s cubic-bezier(.2,.7,.2,1); overflow-wrap: anywhere; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.msg.user { align-self: flex-end; background: var(--bubble-user); color: var(--bubble-user-ink); border-bottom-right-radius: 6px; }
+.msg.bot { align-self: flex-start; background: var(--bubble-bot); box-shadow: inset 0 0 0 1px var(--line); border-bottom-left-radius: 6px; }
+.msg .meta { display: flex; gap: 10px; align-items: center; margin-top: 6px; font-size: .78rem; color: var(--ink-soft); }
+.msg .replay { border: 0; background: var(--bg-2); color: var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .78rem; font-weight: 600; display: inline-flex; gap: 5px; align-items: center; }
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--leaf); animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 50% { opacity: .2; transform: translateY(-3px); } }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 12px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; border: 0; cursor: pointer; background: var(--bg-2); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-size: .9rem; font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); }
+.chips button:hover { background: var(--marigold); color: var(--on-marigold); }
+.composer { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 12px 14px 16px; border-top: 1px solid var(--line); }
+.mic { width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; background: var(--clay); color: #FFF6E5; display: grid; place-items: center; position: relative; transition: transform .2s; }
+.mic:hover { transform: scale(1.05); }
+.mic svg { width: 28px; height: 28px; position: relative; z-index: 1; }
+.mic::before, .mic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--clay); opacity: 0; }
+.mic.on { background: var(--leaf); }
+.mic.on::before, .mic.on::after { background: var(--leaf); animation: ring 1.6s ease-out infinite; }
+.mic.on::after { animation-delay: .8s; }
+@keyframes ring { from { opacity: .45; transform: scale(1); } to { opacity: 0; transform: scale(1.8); } }
+.composer input { min-width: 0; width: 100%; font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg-2); border: 0; border-radius: 999px; padding: 13px 18px; }
+.composer input::placeholder { color: var(--ink-soft); }
+.send { width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; background: var(--cobalt); color: var(--on-cobalt); display: grid; place-items: center; }
+.send:disabled, .mic:disabled { opacity: .5; cursor: not-allowed; }
+.hint { padding: 0 16px 14px; font-size: .82rem; color: var(--ink-soft); min-height: 1.4em; }
+.hint b { color: var(--clay); }
+.engine { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 16px; }
+.engine span { font-size: .74rem; font-weight: 600; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--bg-2); color: var(--ink-soft); }
+.engine span.ok { background: color-mix(in srgb, var(--leaf) 18%, transparent); color: var(--leaf-deep); }
+@media (max-width: 900px) { .demo .wrap { grid-template-columns: 1fr; } .phone { max-width: none; } }
+@media (max-width: 480px) {
+  .phone { border-radius: 24px; }
+  .mic { width: 56px; height: 56px; }
+  .send { width: 44px; height: 44px; }
+  .composer { gap: 8px; padding-inline: 10px; }
+  .ph-spk span { display: none; }
+}
+
+/* problem */
+.problems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.problem { background: var(--surface); border-radius: var(--radius); padding: 26px; display: grid; gap: 10px; align-content: start; box-shadow: inset 0 0 0 1px var(--line); }
+.problem .deva { font-size: 2rem; line-height: 1.1; }
+.problem:nth-child(6n+1) .deva { color: var(--cobalt); }
+.problem:nth-child(6n+2) .deva { color: var(--rose); }
+.problem:nth-child(6n+3) .deva { color: var(--leaf); }
+.problem:nth-child(6n+4) .deva { color: var(--clay); }
+.problem:nth-child(6n+5) .deva { color: var(--cobalt); }
+.problem:nth-child(6n+6) .deva { color: var(--rose); }
+.problem h3 { font-size: var(--step-1); }
+.problem p { color: var(--ink-soft); }
+@media (max-width: 900px) { .problems { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .problems { grid-template-columns: 1fr; } }
+
+/* who */
+.who { background: var(--marigold); color: var(--on-marigold); }
+.who .eyebrow { color: var(--on-marigold); }
+.who .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+.who h2 { font-size: var(--step-3); }
+.who .lead { color: var(--on-marigold); opacity: .85; }
+.persona { background: #FFF6E5; color: #1D2145; border-radius: 28px; padding: clamp(22px, 3vw, 34px); display: grid; gap: 16px; box-shadow: 10px 10px 0 #1D2145; }
+.persona-top { display: flex; gap: 16px; align-items: center; }
+.persona-top svg { width: 64px; height: 64px; flex: none; }
+.persona h3 { font-size: var(--step-1); }
+.persona dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
+.persona dt { font-weight: 700; font-family: var(--f-display); }
+.persona dd { margin: 0; color: #545873; }
+.states { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+.state { background: rgba(255,246,229,.55); border-radius: 16px; padding: 12px 16px; }
+.state b { font-family: var(--f-display); display: block; font-size: 1.1rem; }
+.state span { font-size: .9rem; opacity: .8; }
+@media (max-width: 860px) { .who .wrap { grid-template-columns: 1fr; } }
+
+/* why voice */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.vs-col { border-radius: 28px; padding: clamp(22px, 3vw, 36px); display: grid; gap: 14px; align-content: start; }
+.vs-old { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.vs-new { background: var(--cobalt); color: var(--on-cobalt); }
+.vs-col h3 { font-size: var(--step-2); }
+.vs-col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.vs-col li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; }
+.vs-old li { color: var(--ink-soft); }
+.vs-col li::before { content: "✕"; font-weight: 800; color: var(--clay); }
+.vs-new li::before { content: "✓"; color: var(--marigold); }
+.vs-quote { grid-column: 1 / -1; font-family: var(--f-display); font-weight: 700; font-size: var(--step-2); text-align: center; padding-top: 18px; max-width: 30ch; margin-inline: auto; }
+.vs-quote span { color: var(--leaf); }
+@media (max-width: 760px) { .vs { grid-template-columns: 1fr; } }
+
+/* how it works */
+.how { background: var(--bg-2); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; position: relative; }
+.steps::before { content: ""; position: absolute; top: 34px; left: 10%; right: 10%; height: 4px; border-radius: 4px; background: var(--line); }
+.steps::after { content: ""; position: absolute; top: 34px; left: 10%; right: 10%; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--clay), var(--marigold), var(--leaf)); transform-origin: 0 50%; }
+@supports (animation-timeline: view()) {
+  .steps::after { animation: grow linear both; animation-timeline: view(); animation-range: entry 40% cover 55%; transform: scaleX(0); }
+}
+.step { display: grid; gap: 10px; justify-items: center; text-align: center; position: relative; z-index: 1; }
+.step .dot { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 3px var(--ink); font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; }
+.step:nth-child(1) .dot { background: var(--clay); color: #FFF6E5; box-shadow: none; }
+.step:nth-child(5) .dot { background: var(--leaf); color: #FFF6E5; box-shadow: none; }
+.step h3 { font-size: 1.15rem; }
+.step p { font-size: .95rem; color: var(--ink-soft); }
+@media (max-width: 860px) {
+  .steps { grid-template-columns: 1fr; gap: 22px; }
+  .steps::before, .steps::after { top: 10px; bottom: 10px; left: 34px; right: auto; width: 4px; height: auto; transform-origin: 50% 0; }
+  @supports (animation-timeline: view()) { .steps::after { animation-name: grow-y; transform: scaleY(0); animation-range: entry 10% cover 60%; } }
+  .step { grid-template-columns: 72px 1fr; justify-items: start; text-align: left; column-gap: 18px; row-gap: 2px; }
+  .step .dot { grid-row: span 2; }
+  .step h3 { align-self: end; }
+}
+@keyframes grow-y { to { transform: scaleY(1); } }
+
+/* features */
+.features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.feat { border-radius: var(--radius); padding: 24px; display: grid; gap: 10px; align-content: start; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.feat .tag { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; color: #FFF6E5; }
+.feat h3 { font-size: var(--step-1); }
+.feat p { color: var(--ink-soft); font-size: .98rem; }
+.feat.big { grid-column: span 2; background: var(--leaf-deep); color: #FFF6E5; box-shadow: none; }
+.feat.big p { color: #FFF6E5; opacity: .85; }
+:root[data-theme="dark"] .feat.big, :root[data-theme="dark"] .feat.big p { color: #0E1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .feat.big, :root:not([data-theme="light"]) .feat.big p { color: #0E1333; } }
+.feat.big .langrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.feat.big .langrow span { background: rgba(255,246,229,.16); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+@media (max-width: 960px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } .feat.big { grid-column: auto; } }
+
+/* stack */
+.stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 2px solid var(--ink); }
+.stack div { padding: 18px 18px 18px 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; min-width: 0; }
+.stack dt { font-size: var(--step--1); letter-spacing: .1em; text-transform: uppercase; color: var(--clay); font-weight: 700; }
+.stack dd { margin: 0; font-weight: 500; }
+@media (max-width: 760px) { .stack { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 460px) { .stack { grid-template-columns: 1fr; } }
+
+/* impact */
+.impact { background: var(--leaf-deep); color: #FFF6E5; position: relative; overflow: hidden; }
+:root[data-theme="dark"] .impact { color: #0E1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .impact { color: #0E1333; } }
+.impact .eyebrow { color: var(--marigold); }
+:root[data-theme="dark"] .impact .eyebrow { color: #0E1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .impact .eyebrow { color: #0E1333; } }
+.impact .sec-head .deva { color: var(--marigold); }
+:root[data-theme="dark"] .impact .sec-head .deva { color: #0E1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .impact .sec-head .deva { color: #0E1333; } }
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; position: relative; z-index: 1; }
+.impact-card { background: rgba(255,246,229,.1); border-radius: 28px; padding: clamp(22px, 3vw, 34px); display: grid; gap: 14px; align-content: start; }
+.impact-card h3 { font-size: var(--step-2); }
+.impact-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.impact-card li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+.impact-card li::before { content: ""; width: 12px; height: 12px; margin-top: 8px; border-radius: 50% 0; background: var(--marigold); }
+.leaf-deco { position: absolute; width: 220px; right: -40px; bottom: -30px; opacity: .25; animation: sway 6s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes sway { 50% { rotate: 6deg; } }
+@media (max-width: 760px) { .impact-grid { grid-template-columns: 1fr; } }
+
+/* roadmap */
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: ph; }
+.phase { border-radius: var(--radius); padding: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 12px; align-content: start; position: relative; }
+.phase .when { font-family: var(--f-display); font-weight: 800; color: var(--clay); font-size: var(--step--1); letter-spacing: .12em; text-transform: uppercase; }
+.phase h3 { font-size: var(--step-1); }
+.phase ul { margin: 0; padding-left: 18px; color: var(--ink-soft); display: grid; gap: 4px; }
+.future { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.future b { font-family: var(--f-display); margin-right: 6px; }
+@media (max-width: 860px) { .road { grid-template-columns: 1fr; } }
+
+/* challenges */
+.risks { display: grid; gap: 0; border-top: 2px solid var(--ink); }
+.risk { display: grid; grid-template-columns: 260px 1fr; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.risk h3 { font-size: var(--step-1); }
+.risk p { color: var(--ink-soft); }
+@media (max-width: 700px) { .risk { grid-template-columns: 1fr; gap: 6px; } }
+
+/* model */
+.model { background: var(--bg-2); }
+.tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.tier { border-radius: var(--radius); padding: 24px; display: grid; gap: 10px; align-content: start; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.tier .price { font-family: var(--f-display); font-weight: 800; font-size: var(--step-2); }
+.tier.free { background: var(--marigold); color: var(--on-marigold); box-shadow: none; }
+.tier p { color: inherit; opacity: .8; }
+@media (max-width: 960px) { .tiers { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .tiers { grid-template-columns: 1fr; } }
+
+/* closing */
+.closing { text-align: center; position: relative; overflow: hidden; }
+.closing .wrap { display: grid; gap: 24px; justify-items: center; }
+.closing .big-deva { font-family: var(--f-deva); font-size: clamp(3rem, 2rem + 6vw, 7rem); line-height: 1.05; color: var(--cobalt); }
+.closing p { font-size: var(--step-1); color: var(--ink-soft); max-width: 46ch; }
+.sun { position: absolute; width: 160px; left: 6%; top: 18%; opacity: .9; animation: spin 40s linear infinite; }
+.closing .sprig { position: absolute; width: 120px; right: 6%; bottom: 8%; animation: sway 5s ease-in-out infinite; transform-origin: bottom center; }
+@media (max-width: 700px) { .sun { width: 90px; left: -20px; top: 6%; } .closing .sprig { width: 80px; right: -10px; } }
+footer { border-top: 1px solid var(--line); padding-block: 28px; color: var(--ink-soft); font-size: var(--step--1); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .steps::after { transform: none !important; }
+  .progress { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Kisan Saathi home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="var(--marigold)"/>
+        <path d="M20 31V16" stroke="var(--leaf-deep)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M20 21c-6 0-9-4-9-9 6 0 9 4 9 9z" fill="var(--leaf)"/>
+        <path d="M20 18c5 0 8-3.4 8-8-5 0-8 3.4-8 8z" fill="var(--leaf-deep)"/>
+        <path d="M13 28c2.2 2 4.4 3 7 3s4.8-1 7-3" stroke="var(--cobalt)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">Kisan Saathi<small>किसान साथी</small></span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#impact">Impact</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <a class="btn btn-primary" href="#demo">Try voice demo</a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="eyebrow">Multilingual voice AI for Indian farmers</span>
+      <h1>Your farming partner, just one <em>voice</em> away.</h1>
+      <p class="deva-line">आपका खेती साथी, बस एक आवाज़ दूर।</p>
+      <p class="lead">Kisan Saathi lets small and marginal farmers ask about mandi prices, weather, government schemes and farming practices by speaking in their own language, and hear the answer back.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#demo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          Bol ke poochho
+        </a>
+        <a class="btn btn-ghost" href="#problem">Why it matters</a>
+      </div>
+      <div class="hero-langs">
+        <span>Speaks</span>
+        <span class="pill">हिन्दी</span><span class="pill">भोजपुरी</span><span class="pill">ਪੰਜਾਬੀ</span>
+        <span>· more dialects planned</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="petal" x="44" y="4" width="12" height="22" rx="6"/></defs></svg>
+      <figure>
+        <img src="assets/farmer.jpg" width="735" height="455" alt="Illustration of a woman farmer in a yellow saree carrying a basket of harvest on her head and a child holding corn, among sunflowers and crops in front of a blue globe.">
+      </figure>
+      <div class="say say-q" aria-hidden="true">“Aaj <b>gehun</b> ka bhaav kya hai?”</div>
+      <div class="say say-a" aria-hidden="true">पटना मंडी में गेहूं ₹2,480 / क्विंटल<small>Source + date always spoken</small></div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span><b class="deva">गेहूं</b> Wheat</span><i>✿</i><span><b class="deva">धान</b> Paddy</span><i>✿</i><span><b class="deva">सरसों</b> Mustard</span><i>✿</i><span><b class="deva">आलू</b> Potato</span><i>✿</i><span><b class="deva">प्याज़</b> Onion</span><i>✿</i><span><b class="deva">मक्का</b> Maize</span><i>✿</i><span><b class="deva">गन्ना</b> Sugarcane</span><i>✿</i><span><b class="deva">दलहन</b> Pulses</span><i>✿</i>
+    <span><b class="deva">गेहूं</b> Wheat</span><i>✿</i><span><b class="deva">धान</b> Paddy</span><i>✿</i><span><b class="deva">सरसों</b> Mustard</span><i>✿</i><span><b class="deva">आलू</b> Potato</span><i>✿</i><span><b class="deva">प्याज़</b> Onion</span><i>✿</i><span><b class="deva">मक्का</b> Maize</span><i>✿</i><span><b class="deva">गन्ना</b> Sugarcane</span><i>✿</i><span><b class="deva">दलहन</b> Pulses</span><i>✿</i>
+  </div>
+</div>
+
+<section class="section demo" id="demo">
+  <div class="wrap">
+    <div class="demo-copy reveal-l">
+      <span class="eyebrow">Live prototype</span>
+      <h2>Bol ke poochho. <span class="deva" style="color:var(--leaf)">सुन के समझो।</span></h2>
+      <p class="lead">This is a working version of the assistant. Pick a language, tap the mic and ask the way you would ask a neighbour.</p>
+      <ol class="try-list">
+        <li><span class="n">1</span><span>Choose हिन्दी, भोजपुरी or ਪੰਜਾਬੀ and your area.</span></li>
+        <li><span class="n">2</span><span>Tap the orange mic and speak, or tap a sample question.</span></li>
+        <li><span class="n">3</span><span>Listen to the answer. Ask a follow-up like “aur aalu ka?” without repeating yourself.</span></li>
+      </ol>
+      <p class="note">Mandi prices and weather in this demo are sample figures dated 30 Nov 2026, not live data. The full product will read them from Agmarknet and a weather service, and always say the market, date and source.</p>
+    </div>
+
+    <div class="phone reveal-r" role="region" aria-label="Kisan Saathi voice assistant demo">
+      <div class="ph-head">
+        <div class="ph-avatar" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 40 40"><path d="M20 33V17" stroke="#17643F" stroke-width="3" stroke-linecap="round"/><path d="M20 22c-6 0-9-4-9-9 6 0 9 4 9 9z" fill="#2E9E66"/><path d="M20 19c5 0 8-3.4 8-8-5 0-8 3.4-8 8z" fill="#17643F"/></svg>
+        </div>
+        <div>
+          <div class="ph-title">Kisan Saathi</div>
+          <div class="ph-status" id="status">तैयार · Ready</div>
+        </div>
+        <button class="ph-spk" id="spk" type="button" aria-pressed="true" aria-label="Speak answers aloud">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="spkWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <span id="spkLabel">Voice on</span>
+        </button>
+      </div>
+      <div class="ph-bar">
+        <div class="langs" role="radiogroup" aria-label="Language">
+          <button type="button" role="radio" aria-checked="true" data-lang="hi">हिन्दी</button>
+          <button type="button" role="radio" aria-checked="false" data-lang="bho">भोजपुरी</button>
+          <button type="button" role="radio" aria-checked="false" data-lang="pa">ਪੰਜਾਬੀ</button>
+        </div>
+        <div class="langs" role="radiogroup" aria-label="Voice">
+          <button type="button" role="radio" aria-checked="true" data-gender="female">महिला</button>
+          <button type="button" role="radio" aria-checked="false" data-gender="male">पुरुष</button>
+        </div>
+        <label class="place" for="place">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          <select id="place">
+            <option value="patna">Patna, Bihar</option>
+            <option value="lucknow">Lucknow, UP</option>
+            <option value="hisar">Hisar, Haryana</option>
+            <option value="ludhiana">Ludhiana, Punjab</option>
+          </select>
+        </label>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips" aria-label="Sample questions"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button class="mic" id="mic" type="button" aria-label="Tap to speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <input id="q" type="text" enterkeyhint="send" placeholder="बोलिए या लिखिए…" aria-label="Your question">
+        <button class="send" id="send" type="submit" aria-label="Send question">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <p class="hint" id="hint">Tap the mic and speak. Tap again to stop.</p>
+      <div class="engine" id="engine"><span id="eIn">Mic: checking</span><span id="eBrain">Answers: checking</span><span id="eOut">Voice: checking</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">The problem</span>
+      <h2>The information exists. It just doesn’t speak the farmer’s language.</h2>
+      <p class="lead">Millions of small and marginal farmers struggle to get timely, reliable agricultural information. The gap is not the data. It is how the data reaches them.</p>
+    </div>
+    <div class="problems">
+      <article class="problem reveal"><span class="deva">भाषा</span><h3>Language barriers</h3><p>Most platforms use English or formal Hindi, not Bhojpuri, Haryanvi, Punjabi or local dialects.</p></article>
+      <article class="problem reveal"><span class="deva">डिजिटल</span><h3>Limited digital literacy</h3><p>Complicated apps and websites are hard to navigate for first-time smartphone users.</p></article>
+      <article class="problem reveal"><span class="deva">टाइपिंग</span><h3>Typing is slow</h3><p>Typing a long question on a phone keyboard is difficult and time-consuming.</p></article>
+      <article class="problem reveal"><span class="deva">जानकारी</span><h3>Hard to find answers</h3><p>Crop prices, weather, techniques and schemes are not easy to look up when they are needed.</p></article>
+      <article class="problem reveal"><span class="deva">बिचौलिए</span><h3>Dependence on middlemen</h3><p>Market information often comes through intermediaries and is not always accurate or complete.</p></article>
+      <article class="problem reveal"><span class="deva">बिखराव</span><h3>Scattered sources</h3><p>Information is spread across many websites, apps and government portals with no single place to ask.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section who">
+  <div class="wrap">
+    <div class="reveal-l" style="display:grid;gap:18px">
+      <span class="eyebrow">Who it’s for</span>
+      <h2>Built for the farmer, not the average smartphone user.</h2>
+      <p class="lead">Our first users are small and marginal farmers in rural and semi-urban India, starting in four states where Hindi, Bhojpuri and Punjabi are spoken every day.</p>
+      <div class="states">
+        <div class="state"><b>Bihar</b><span>Bhojpuri, Hindi</span></div>
+        <div class="state"><b>Uttar Pradesh</b><span>Hindi, Bhojpuri</span></div>
+        <div class="state"><b>Haryana</b><span>Haryanvi, Hindi</span></div>
+        <div class="state"><b>Punjab</b><span>Punjabi</span></div>
+      </div>
+    </div>
+    <div class="persona pop">
+      <div class="persona-top">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#2347A0"/><circle cx="32" cy="26" r="11" fill="#D1563D"/><path d="M14 56c2-11 9-17 18-17s16 6 18 17" fill="#F4C430"/><path d="M19 22c2-8 8-12 13-12s11 4 13 12c-6-3-20-3-26 0z" fill="#EC6AA6"/></svg>
+        <div><h3>A small farmer in rural Bihar</h3><span style="color:#545873">Example persona</span></div>
+      </div>
+      <dl>
+        <dt>Speaks</dt><dd>Bhojpuri, mainly</dd>
+        <dt>Phone</dt><dd>Basic smartphone skills; English and typing are hard</dd>
+        <dt>Needs</dt><dd>Daily crop prices, local weather, government schemes, farming practices</dd>
+        <dt>Today</dt><dd>Can’t find all of it through existing apps</dd>
+        <dt>With us</dt><dd>Asks out loud, hears the answer in Bhojpuri</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Why voice</span>
+      <h2>Voice is the product, not a feature.</h2>
+    </div>
+    <div class="vs">
+      <div class="vs-col vs-old reveal-l">
+        <h3>Typing &amp; tapping</h3>
+        <ul>
+          <li>Read English or formal Hindi menus</li>
+          <li>Type long questions on a small keyboard</li>
+          <li>Learn where things live in a complex app</li>
+          <li>Read long technical answers</li>
+          <li>Stop work to use the phone with both hands</li>
+        </ul>
+      </div>
+      <div class="vs-col vs-new reveal-r">
+        <h3>Just speaking</h3>
+        <ul>
+          <li>Ask in the language you already speak</li>
+          <li>No typing, no menus to learn</li>
+          <li>No advanced reading skills needed</li>
+          <li>Hear a short, clear spoken answer</li>
+          <li>Works for first-time smartphone users</li>
+          <li>Ask between tasks, in the field</li>
+        </ul>
+      </div>
+      <p class="vs-quote reveal">We don’t make farmers learn technology. <span>We make technology understand farmers.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="section how" id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>From a spoken question to a spoken answer in five steps.</h2>
+    </div>
+    <ol class="steps">
+      <li class="step pop"><span class="dot">1</span><h3>Voice input</h3><p>The farmer presses the mic and asks.</p></li>
+      <li class="step pop"><span class="dot">2</span><h3>Speech recognition</h3><p>Speech is turned into text.</p></li>
+      <li class="step pop"><span class="dot">3</span><h3>AI understanding</h3><p>The AI detects the language and the need.</p></li>
+      <li class="step pop"><span class="dot">4</span><h3>Information retrieval</h3><p>Data comes from mandi, weather and government sources.</p></li>
+      <li class="step pop"><span class="dot">5</span><h3>Voice output</h3><p>The answer is spoken back in the farmer’s language.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Key features</span>
+      <h2>Everything a farmer asks about, in one conversation.</h2>
+    </div>
+    <div class="features">
+      <article class="feat big reveal">
+        <span class="tag" style="background:var(--marigold);color:var(--on-marigold)">A</span>
+        <h3>Multilingual voice assistant</h3>
+        <p>Ask by voice in supported Indian languages and dialects. Hindi, Bhojpuri and Punjabi come first, with more regional languages planned.</p>
+        <div class="langrow"><span>हिन्दी</span><span>भोजपुरी</span><span>ਪੰਜਾਬੀ</span><span>+ more</span></div>
+      </article>
+      <article class="feat reveal"><span class="tag" style="background:var(--clay)">B</span><h3>Live mandi prices</h3><p>Wheat, rice, potato, onion, mustard and more, with market, date and source.</p></article>
+      <article class="feat reveal"><span class="tag" style="background:var(--cobalt)">C</span><h3>Weather</h3><p>Local forecasts, rainfall, temperature and weather alerts.</p></article>
+      <article class="feat reveal"><span class="tag" style="background:var(--rose)">D</span><h3>Government schemes</h3><p>Eligibility, documents and how to apply, explained simply from official sources.</p></article>
+      <article class="feat reveal"><span class="tag" style="background:var(--leaf)">E</span><h3>Farming guidance</h3><p>Soil, irrigation, fertilizer and seasonal practices. Serious disease and pesticide questions go to experts.</p></article>
+      <article class="feat reveal"><span class="tag" style="background:var(--clay)">F</span><h3>Simple spoken answers</h3><p>Short, clear replies in the farmer’s language instead of technical text.</p></article>
+      <article class="feat reveal"><span class="tag" style="background:var(--cobalt)">G</span><h3>Follow-up questions</h3><p>It remembers the conversation, so “aur aalu ka?” just works.</p></article>
+    </div>
+
+    <div style="margin-top:clamp(48px,7vw,80px)" class="reveal">
+      <div class="sec-head" style="margin-bottom:24px"><span class="eyebrow">Technology</span><h2 style="font-size:var(--step-2)">What it’s built with</h2></div>
+      <dl class="stack">
+        <div><dt>Frontend</dt><dd>HTML, CSS, JavaScript; mobile-first</dd></div>
+        <div><dt>Backend</dt><dd>Python or Node.js for logic and API integration</dd></div>
+        <div><dt>Understanding</dt><dd>A large language model</dd></div>
+        <div><dt>Speech to text</dt><dd>Multilingual speech recognition</dd></div>
+        <div><dt>Text to speech</dt><dd>Natural voice in the farmer’s language</dd></div>
+        <div><dt>Language</dt><dd>Detection and translation across dialects</dd></div>
+        <div><dt>Weather</dt><dd>Reliable weather APIs for local forecasts</dd></div>
+        <div><dt>Market data</dt><dd>Agmarknet and other government sources</dd></div>
+        <div><dt>Schemes</dt><dd>Official government websites, verified</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section impact" id="impact">
+  <svg class="leaf-deco" viewBox="0 0 200 260" aria-hidden="true"><path d="M100 258C96 180 98 110 120 20" stroke="#F4C430" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M104 150C60 150 20 120 14 70c46 4 84 34 90 80z" fill="#F4C430"/><path d="M110 100c40-6 70-36 76-80-44 4-72 34-76 80z" fill="#F4C430"/></svg>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Social impact</span>
+      <h2>Closing the information gap between urban and rural India.</h2>
+      <span class="deva">हर किसान तक सही जानकारी</span>
+    </div>
+    <div class="impact-grid">
+      <div class="impact-card reveal-l">
+        <h3>For farmers</h3>
+        <ul>
+          <li>Easier access to agricultural information</li>
+          <li>Better awareness of market prices</li>
+          <li>Weather information when it matters</li>
+          <li>Knowing which government schemes apply</li>
+          <li>Less dependence on complicated platforms</li>
+        </ul>
+      </div>
+      <div class="impact-card reveal-r">
+        <h3>For rural communities</h3>
+        <ul>
+          <li>Greater digital inclusion</li>
+          <li>Information in regional languages</li>
+          <li>More comfort with digital technology</li>
+          <li>Better-informed farming decisions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Implementation plan</span>
+      <h2>A working web app first, then real data, then the field.</h2>
+    </div>
+    <div class="road">
+      <article class="phase reveal"><span class="when">Phase 1</span><h3>Prototype</h3><ul><li>Simple, accessible interface</li><li>Microphone voice input</li><li>Speech to text</li><li>AI question understanding</li><li>Spoken answers</li></ul></article>
+      <article class="phase reveal"><span class="when">Phase 2</span><h3>Information integration</h3><ul><li>Weather information</li><li>Mandi price data</li><li>Verified scheme information</li><li>Better regional language support</li></ul></article>
+      <article class="phase reveal"><span class="when">Phase 3</span><h3>Testing &amp; improvement</h3><ul><li>Test with real farmer questions</li><li>Measure speech recognition accuracy</li><li>Improve answer quality</li><li>Collect user feedback</li></ul></article>
+    </div>
+    <div class="future reveal">
+      <b>Next:</b>
+      <span class="pill">More languages &amp; dialects</span><span class="pill">Personal crop &amp; location advice</span><span class="pill">Crop calendar reminders</span><span class="pill">Soil guidance</span><span class="pill">Connect to experts</span><span class="pill">Offline / low-bandwidth mode</span><span class="pill">Beyond India</span>
+    </div>
+
+    <div style="margin-top:clamp(56px,8vw,96px)">
+      <div class="sec-head reveal" style="margin-bottom:24px"><span class="eyebrow">Challenges</span><h2 style="font-size:var(--step-2)">What could go wrong, and our answer</h2></div>
+      <div class="risks">
+        <div class="risk reveal"><h3>Dialects &amp; accents</h3><p>Recognition accuracy varies. We test continuously with real speakers and keep improving language support.</p></div>
+        <div class="risk reveal"><h3>Patchy internet</h3><p>We optimise for low bandwidth and are exploring offline features for areas with weak coverage.</p></div>
+        <div class="risk reveal"><h3>Wrong information</h3><p>We use verified sources, state the date and source of every figure, and say so when we are unsure.</p></div>
+        <div class="risk reveal"><h3>Missing data</h3><p>When reliable data isn’t available, the assistant says it doesn’t know instead of making something up.</p></div>
+        <div class="risk reveal"><h3>Earning trust</h3><p>Simple language, transparent sources and consistent answers that farmers can check.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section model">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Sustainability</span>
+      <h2>Essential information stays free.</h2>
+      <p class="lead">A freemium model keeps the basics open to every farmer while partnerships fund long-term development.</p>
+    </div>
+    <div class="tiers">
+      <article class="tier free pop"><span class="price">Free</span><h3>Every farmer</h3><p>Voice assistance, general farming information and selected weather information.</p></article>
+      <article class="tier pop"><span class="price">Premium</span><h3>Personal assistance</h3><p>Advanced, personalised farming help and extra features.</p></article>
+      <article class="tier pop"><span class="price">Partners</span><h3>Institutions</h3><p>FPOs, NGOs and agricultural organisations bringing it to their members.</p></article>
+      <article class="tier pop"><span class="price">Public</span><h3>Government</h3><p>Partnerships for information access and rural digital inclusion.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section closing">
+  <svg class="sun" viewBox="0 0 100 100" aria-hidden="true"><g fill="var(--marigold)"><circle cx="50" cy="50" r="24"/><use href="#petal"/><use href="#petal" transform="rotate(45 50 50)"/><use href="#petal" transform="rotate(90 50 50)"/><use href="#petal" transform="rotate(135 50 50)"/><use href="#petal" transform="rotate(180 50 50)"/><use href="#petal" transform="rotate(225 50 50)"/><use href="#petal" transform="rotate(270 50 50)"/><use href="#petal" transform="rotate(315 50 50)"/></g></svg>
+  <svg class="sprig" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 198V60" stroke="var(--leaf-deep)" stroke-width="5" stroke-linecap="round"/><path d="M60 130c-30 0-50-20-54-52 30 2 52 22 54 52z" fill="var(--leaf)"/><path d="M60 100c28-2 48-24 52-54-30 2-50 24-52 54z" fill="var(--leaf-deep)"/><ellipse cx="60" cy="40" rx="12" ry="26" fill="var(--marigold)"/></svg>
+  <div class="wrap reveal">
+    <span class="eyebrow">Our vision</span>
+    <div class="big-deva">हर किसान का साथी</div>
+    <p>Access to information should not depend on education, language or location. Kisan Saathi adapts technology to the way farmers already talk.</p>
+    <a class="btn btn-sun" href="#demo">Try it now: bol ke dekho</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b>Kisan Saathi</b> · Because every farmer deserves a knowledgeable partner, just one voice away.</span>
+    <span>Prototype · demo data only</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  /* ---------- scroll reveal fallback (browsers without scroll-driven animations) ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && !(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()')) && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('io');
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+    document.querySelectorAll('.reveal,.reveal-l,.reveal-r,.pop').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight) el.classList.add('in'); else io.observe(el);
+    });
+  }
+
+  /* ---------- demo data (sample, not live) ---------- */
+  const DATE = '30 Nov 2026';
+  const PLACES = {
+    patna:    { mandi: { wheat: 2480, paddy: 2310, potato: 1120, onion: 1850, maize: 2060, mustard: 5980 }, wx: { cond: 'rain', chance: 60, min: 14, max: 24 }, name: { hi: 'पटना', bho: 'पटना', pa: 'ਪਟਨਾ', en: 'Patna, Bihar' } },
+    lucknow:  { mandi: { wheat: 2510, paddy: 2280, potato: 980,  onion: 1920, maize: 2110, mustard: 6020 }, wx: { cond: 'clear', chance: 5, min: 12, max: 25 }, name: { hi: 'लखनऊ', bho: 'लखनऊ', pa: 'ਲਖਨਊ', en: 'Lucknow, UP' } },
+    hisar:    { mandi: { wheat: 2540, paddy: 2350, potato: 1050, onion: 1980, maize: 2090, mustard: 6110 }, wx: { cond: 'fog', chance: 0, min: 9, max: 23 }, name: { hi: 'हिसार', bho: 'हिसार', pa: 'ਹਿਸਾਰ', en: 'Hisar, Haryana' } },
+    ludhiana: { mandi: { wheat: 2560, paddy: 2390, potato: 1010, onion: 2010, maize: 2130, mustard: 6050 }, wx: { cond: 'fog', chance: 0, min: 8, max: 21 }, name: { hi: 'लुधियाना', bho: 'लुधियाना', pa: 'ਲੁਧਿਆਣਾ', en: 'Ludhiana, Punjab' } },
+  };
+  const CROPS = {
+    wheat:   { re: /gehu|gehun|gahu|wheat|kanak|गेहूं|गेहूँ|गेहु|ਕਣਕ/i, hi: 'गेहूं', bho: 'गेहूं', pa: 'ਕਣਕ', en: 'wheat' },
+    paddy:   { re: /dhan|dhaan|chawal|chaawal|rice|paddy|jhona|धान|चावल|ਝੋਨਾ|ਚੌਲ/i, hi: 'धान', bho: 'धान', pa: 'ਝੋਨਾ', en: 'paddy' },
+    potato:  { re: /aalu|aloo|alu\b|potato|आलू|ਆਲੂ/i, hi: 'आलू', bho: 'आलू', pa: 'ਆਲੂ', en: 'potato' },
+    onion:   { re: /pyaa?z|piyaa?[jz]|onion|प्याज|पियाज|ਪਿਆਜ/i, hi: 'प्याज़', bho: 'पियाज', pa: 'ਪਿਆਜ਼', en: 'onion' },
+    mustard: { re: /sarso|sarson|mustard|सरसों|सरसो|ਸਰ੍ਹੋਂ|ਸਰੋਂ/i, hi: 'सरसों', bho: 'सरसों', pa: 'ਸਰ੍ਹੋਂ', en: 'mustard' },
+    maize:   { re: /makk?a|makai|makki|maize|corn|मक्का|मकई|ਮੱਕੀ/i, hi: 'मक्का', bho: 'मकई', pa: 'ਮੱਕੀ', en: 'maize' },
+  };
+  const PLACE_RE = { patna: /patna|पटना|ਪਟਨਾ/i, lucknow: /lucknow|lakhnau|लखनऊ|ਲਖਨਊ/i, hisar: /hisar|हिसार|ਹਿਸਾਰ/i, ludhiana: /ludhiana|लुधियाना|ਲੁਧਿਆਣਾ/i };
+  const INTENTS = [
+    ['pest', /\brog\b|keet|keeda|kida|keede|pest|disease|bimari|beemari|dawai|dawa|spray|रोग|कीड़|कीट|बीमारी|दवा|ਰੋਗ|ਕੀੜ|ਬਿਮਾਰੀ|ਦਵਾਈ/i],
+    ['khaad', /khaad|khad\b|fertili|urea|\bdap\b|npk|खाद|यूरिया|ਖਾਦ|ਯੂਰੀਆ/i],
+    ['weather', /baa?rish|barkha|mausam|mosam|weather|rain|meenh|minh|garmi|thand|dhund|kohra|बारिश|बरखा|मौसम|कोहरा|ठंड|ਮੀਂਹ|ਮੌਸਮ|ਬਾਰਿਸ਼|ਧੁੰਦ/i],
+    ['scheme', /yojana|yojna|scheme|sarkaa?r|pm.?kisan|subsidy|bima|loan|karj|karz|योजना|सरकार|बीमा|ਯੋਜਨਾ|ਸਰਕਾਰ|ਬੀਮਾ/i],
+    ['price', /bhaa?v|bhaa\b|bhav|daam|\bdam\b|rate|price|mandi|keemat|kimat|भाव|दाम|रेट|मंडी|कीमत|ਭਾਅ|ਰੇਟ|ਮੰਡੀ|ਕੀਮਤ/i],
+  ];
+  const LANGS = {
+    hi:  { name: 'Hindi', script: 'Devanagari', dict: 'hi', speak: 'hi', synth: 'hi-IN', ph: 'बोलिए या लिखिए…' },
+    bho: { name: 'Bhojpuri', script: 'Devanagari', dict: 'hi', speak: 'hi', synth: 'hi-IN', ph: 'बोलीं भा लिखीं…' },
+    pa:  { name: 'Punjabi', script: 'Gurmukhi', dict: 'pa', speak: 'pa', synth: 'pa-IN', ph: 'ਬੋਲੋ ਜਾਂ ਲਿਖੋ…' },
+  };
+  const CHIPS = {
+    hi:  ['Aaj gehun ka bhaav kya hai?', 'Kal baarish hone wali hai kya?', 'Sarkar ki kaunsi yojana mere kaam aa sakti hai?', 'Sarson mein kaun si khaad daalein?', 'Aur aalu ka bhaav?'],
+    bho: ['Aaj gehun ke bhaav ka ba?', 'Kaal barkha hoi ka?', 'Sarkar ke kaun yojana hamra kaam aai?', 'Dhan mein rog lag gail ba, ka karin?', 'Aur pyaaz ke daam?'],
+    pa:  ['Ajj kanak da bhaa ki hai?', 'Kal meenh paega?', 'Sarkar di kehdi yojana mere kamm di hai?', 'Kanak vich kehdi khaad paiye?', 'Te aaloo da rate?'],
+  };
+  const fmt = n => n.toLocaleString('en-IN');
+  const T = {
+    greet: {
+      hi: 'राम राम! मैं किसान साथी हूँ। मंडी भाव, मौसम, सरकारी योजना या खेती के बारे में कुछ भी पूछिए।',
+      bho: 'प्रणाम! हम किसान साथी हईं। मंडी भाव, मौसम, सरकारी योजना भा खेती के बारे में कुछुओ पूछीं।',
+      pa: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਕਿਸਾਨ ਸਾਥੀ ਹਾਂ। ਮੰਡੀ ਦੇ ਭਾਅ, ਮੌਸਮ, ਸਰਕਾਰੀ ਯੋਜਨਾ ਜਾਂ ਖੇਤੀ ਬਾਰੇ ਕੁਝ ਵੀ ਪੁੱਛੋ।',
+    },
+    price: {
+      hi: (p, c, v) => `${p} मंडी में ${c} का भाव ${fmt(v)} रुपये प्रति क्विंटल है। यह ${'30 नवंबर 2026'} का डेमो डेटा है।`,
+      bho: (p, c, v) => `${p} मंडी में ${c} के भाव ${fmt(v)} रुपया प्रति क्विंटल बा। ई 30 नवंबर 2026 के डेमो डेटा ह।`,
+      pa: (p, c, v) => `${p} ਮੰਡੀ ਵਿੱਚ ${c} ਦਾ ਭਾਅ ${fmt(v)} ਰੁਪਏ ਪ੍ਰਤੀ ਕੁਇੰਟਲ ਹੈ। ਇਹ 30 ਨਵੰਬਰ 2026 ਦਾ ਡੈਮੋ ਡਾਟਾ ਹੈ।`,
+    },
+    priceAll: {
+      hi: (p, m) => `${p} मंडी में आज: गेहूं ${fmt(m.wheat)}, धान ${fmt(m.paddy)}, सरसों ${fmt(m.mustard)} और आलू ${fmt(m.potato)} रुपये प्रति क्विंटल। किस फसल का भाव चाहिए? यह डेमो डेटा है।`,
+      bho: (p, m) => `${p} मंडी में आज: गेहूं ${fmt(m.wheat)}, धान ${fmt(m.paddy)}, सरसों ${fmt(m.mustard)} आ आलू ${fmt(m.potato)} रुपया प्रति क्विंटल। कवना फसल के भाव चाहीं? ई डेमो डेटा ह।`,
+      pa: (p, m) => `${p} ਮੰਡੀ ਵਿੱਚ ਅੱਜ: ਕਣਕ ${fmt(m.wheat)}, ਝੋਨਾ ${fmt(m.paddy)}, ਸਰ੍ਹੋਂ ${fmt(m.mustard)} ਅਤੇ ਆਲੂ ${fmt(m.potato)} ਰੁਪਏ ਪ੍ਰਤੀ ਕੁਇੰਟਲ। ਕਿਹੜੀ ਫ਼ਸਲ ਦਾ ਭਾਅ ਚਾਹੀਦਾ ਹੈ? ਇਹ ਡੈਮੋ ਡਾਟਾ ਹੈ।`,
+    },
+    cond: {
+      rain: { hi: 'हल्की बारिश की संभावना है', bho: 'हल्का बरखा के संभावना बा', pa: 'ਹਲਕੀ ਬਾਰਿਸ਼ ਦੀ ਸੰਭਾਵਨਾ ਹੈ' },
+      clear: { hi: 'मौसम साफ़ रहेगा, बारिश की संभावना नहीं है', bho: 'मौसम साफ रही, बरखा के आसार नइखे', pa: 'ਮੌਸਮ ਸਾਫ਼ ਰਹੇਗਾ, ਬਾਰਿਸ਼ ਦੀ ਸੰਭਾਵਨਾ ਨਹੀਂ' },
+      fog: { hi: 'सुबह घना कोहरा और दिन में धूप रहेगी, बारिश नहीं', bho: 'भोरे घना कुहासा आ दिन में घाम रही, बरखा ना', pa: 'ਸਵੇਰੇ ਸੰਘਣੀ ਧੁੰਦ ਅਤੇ ਦਿਨ ਵਿੱਚ ਧੁੱਪ ਰਹੇਗੀ, ਬਾਰਿਸ਼ ਨਹੀਂ' },
+    },
+    weather: {
+      hi: (p, w, c) => `कल ${p} में ${c}${w.chance ? ` (${w.chance}%)` : ''}। तापमान ${w.min} से ${w.max} डिग्री रहेगा।${w.cond === 'rain' ? ' कटाई या छिड़काव एक दिन टाल दें।' : ''} यह डेमो डेटा है।`,
+      bho: (p, w, c) => `काल्ह ${p} में ${c}${w.chance ? ` (${w.chance}%)` : ''}। तापमान ${w.min} से ${w.max} डिग्री रही।${w.cond === 'rain' ? ' कटनी भा छिड़काव एक दिन टाल दीं।' : ''} ई डेमो डेटा ह।`,
+      pa: (p, w, c) => `ਕੱਲ੍ਹ ${p} ਵਿੱਚ ${c}${w.chance ? ` (${w.chance}%)` : ''}। ਤਾਪਮਾਨ ${w.min} ਤੋਂ ${w.max} ਡਿਗਰੀ ਰਹੇਗਾ।${w.cond === 'rain' ? ' ਕਟਾਈ ਜਾਂ ਛਿੜਕਾਅ ਇੱਕ ਦਿਨ ਟਾਲ ਦਿਓ।' : ''} ਇਹ ਡੈਮੋ ਡਾਟਾ ਹੈ।`,
+    },
+    scheme: {
+      hi: 'पीएम-किसान योजना में किसान परिवारों को साल में 6,000 रुपये तीन किस्तों में मिलते हैं। फसल बीमा के लिए प्रधानमंत्री फसल बीमा योजना और सस्ते कर्ज़ के लिए किसान क्रेडिट कार्ड देखें। आधार, ज़मीन के कागज़ और बैंक पासबुक लेकर नज़दीकी CSC केंद्र जाएं।',
+      bho: 'पीएम-किसान योजना में किसान परिवार के साल में 6,000 रुपया तीन किस्त में मिलेला। फसल बीमा खातिर प्रधानमंत्री फसल बीमा योजना आ सस्ता करजा खातिर किसान क्रेडिट कार्ड देखीं। आधार, जमीन के कागज आ बैंक पासबुक लेके नजदीकी CSC केंद्र जाईं।',
+      pa: 'ਪੀਐਮ-ਕਿਸਾਨ ਯੋਜਨਾ ਵਿੱਚ ਕਿਸਾਨ ਪਰਿਵਾਰਾਂ ਨੂੰ ਸਾਲ ਵਿੱਚ 6,000 ਰੁਪਏ ਤਿੰਨ ਕਿਸ਼ਤਾਂ ਵਿੱਚ ਮਿਲਦੇ ਹਨ। ਫ਼ਸਲ ਬੀਮੇ ਲਈ ਪ੍ਰਧਾਨ ਮੰਤਰੀ ਫ਼ਸਲ ਬੀਮਾ ਯੋਜਨਾ ਅਤੇ ਸਸਤੇ ਕਰਜ਼ੇ ਲਈ ਕਿਸਾਨ ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦੇਖੋ। ਆਧਾਰ, ਜ਼ਮੀਨ ਦੇ ਕਾਗਜ਼ ਅਤੇ ਬੈਂਕ ਪਾਸਬੁੱਕ ਲੈ ਕੇ ਨੇੜਲੇ CSC ਕੇਂਦਰ ਜਾਓ।',
+    },
+    khaad: {
+      hi: 'खाद डालने से पहले मिट्टी की जांच ज़रूर कराएं, सॉयल हेल्थ कार्ड मुफ़्त बनता है। आम तौर पर बुआई के समय DAP और बाद में यूरिया दो-तीन हिस्सों में दी जाती है। सही मात्रा के लिए अपने कृषि विज्ञान केंद्र से पूछें।',
+      bho: 'खाद डाले से पहिले माटी के जांच जरूर कराईं, सॉयल हेल्थ कार्ड मुफ्त में बनेला। आम तौर पर बोआई के बेरा DAP आ बाद में यूरिया दू-तीन बेर में दिहल जाला। सही मात्रा खातिर कृषि विज्ञान केंद्र से पूछीं।',
+      pa: 'ਖਾਦ ਪਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਮਿੱਟੀ ਦੀ ਜਾਂਚ ਜ਼ਰੂਰ ਕਰਵਾਓ, ਸੌਇਲ ਹੈਲਥ ਕਾਰਡ ਮੁਫ਼ਤ ਬਣਦਾ ਹੈ। ਆਮ ਤੌਰ ਤੇ ਬਿਜਾਈ ਵੇਲੇ DAP ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਯੂਰੀਆ ਦੋ-ਤਿੰਨ ਹਿੱਸਿਆਂ ਵਿੱਚ ਪਾਇਆ ਜਾਂਦਾ ਹੈ। ਸਹੀ ਮਾਤਰਾ ਲਈ ਆਪਣੇ ਕ੍ਰਿਸ਼ੀ ਵਿਗਿਆਨ ਕੇਂਦਰ ਨੂੰ ਪੁੱਛੋ।',
+    },
+    pest: {
+      hi: 'फसल में रोग या कीड़े की सही पहचान ज़रूरी है। पत्ती की फोटो लेकर नज़दीकी कृषि विज्ञान केंद्र या कृषि अधिकारी को दिखाएं, या किसान कॉल सेंटर 1800-180-1551 पर मुफ़्त कॉल करें। बिना सलाह के कीटनाशक न डालें।',
+      bho: 'फसल में रोग भा कीड़ा के सही पहचान जरूरी बा। पत्ता के फोटो लेके नजदीकी कृषि विज्ञान केंद्र भा कृषि अधिकारी के देखाईं, भा किसान कॉल सेंटर 1800-180-1551 पर मुफ्त फोन करीं। बिना सलाह के दवाई मत डालीं।',
+      pa: 'ਫ਼ਸਲ ਵਿੱਚ ਰੋਗ ਜਾਂ ਕੀੜੇ ਦੀ ਸਹੀ ਪਛਾਣ ਜ਼ਰੂਰੀ ਹੈ। ਪੱਤੇ ਦੀ ਫੋਟੋ ਲੈ ਕੇ ਨੇੜਲੇ ਕ੍ਰਿਸ਼ੀ ਵਿਗਿਆਨ ਕੇਂਦਰ ਜਾਂ ਖੇਤੀਬਾੜੀ ਅਫ਼ਸਰ ਨੂੰ ਦਿਖਾਓ, ਜਾਂ ਕਿਸਾਨ ਕਾਲ ਸੈਂਟਰ 1800-180-1551 ਤੇ ਮੁਫ਼ਤ ਕਾਲ ਕਰੋ। ਬਿਨਾਂ ਸਲਾਹ ਦੇ ਕੀਟਨਾਸ਼ਕ ਨਾ ਪਾਓ।',
+    },
+    help: {
+      hi: 'माफ़ कीजिए, यह मैं ठीक से नहीं समझ पाया। आप मंडी भाव, कल का मौसम, सरकारी योजना या खाद के बारे में पूछ सकते हैं।',
+      bho: 'माफ करीं, ई हम ठीक से ना बुझनी। रउआ मंडी भाव, काल्ह के मौसम, सरकारी योजना भा खाद के बारे में पूछ सकीले।',
+      pa: 'ਮਾਫ਼ ਕਰਨਾ, ਮੈਂ ਇਹ ਠੀਕ ਤਰ੍ਹਾਂ ਨਹੀਂ ਸਮਝ ਸਕਿਆ। ਤੁਸੀਂ ਮੰਡੀ ਦੇ ਭਾਅ, ਕੱਲ੍ਹ ਦੇ ਮੌਸਮ, ਸਰਕਾਰੀ ਯੋਜਨਾ ਜਾਂ ਖਾਦ ਬਾਰੇ ਪੁੱਛ ਸਕਦੇ ਹੋ।',
+    },
+    status: {
+      ready: { hi: 'तैयार · Ready', bho: 'तइयार · Ready', pa: 'ਤਿਆਰ · Ready' },
+      listen: { hi: 'सुन रहा हूँ… · Listening', bho: 'सुनत बानी… · Listening', pa: 'ਸੁਣ ਰਿਹਾ ਹਾਂ… · Listening' },
+      think: { hi: 'सोच रहा हूँ… · Thinking', bho: 'सोचत बानी… · Thinking', pa: 'ਸੋਚ ਰਿਹਾ ਹਾਂ… · Thinking' },
+      speak: { hi: 'बोल रहा हूँ… · Speaking', bho: 'बोलत बानी… · Speaking', pa: 'ਬੋਲ ਰਿਹਾ ਹਾਂ… · Speaking' },
+    },
+    listen: { hi: 'सुनें', bho: 'सुनीं', pa: 'ਸੁਣੋ' },
+  };
+
+  /* ---------- state ---------- */
+  const $ = id => document.getElementById(id);
+  const chat = $('chat'), q = $('q'), mic = $('mic'), send = $('send'), hint = $('hint'), statusEl = $('status');
+  let lang = 'hi', place = 'patna', busy = false, voiceOn = true;
+  let history = [];                       // [{role, content}]
+  let memo = { intent: null, crop: null }; // offline follow-up context
+  let dict = null, tts = null, sample = null, ttsLangs = null, nativeRec = null, listening = false, heard = '';
+
+  const setStatus = k => { statusEl.textContent = T.status[k][lang]; };
+  const setHint = (html) => { hint.innerHTML = html; };
+  const scrollChat = () => { chat.scrollTop = chat.scrollHeight; };
+
+  function bubble(role, text) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + role;
+    const p = document.createElement('p');
+    p.textContent = text || '';
+    el.appendChild(p);
+    chat.appendChild(el);
+    scrollChat();
+    return el;
+  }
+  function addReplay(el, text) {
+    if (!canSpeak()) return;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'replay';
+    b.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+    b.append(T.listen[lang]);
+    b.addEventListener('click', () => speak(text));
+    meta.appendChild(b); el.appendChild(meta);
+  }
+  function typing(el) { el.querySelector('p').innerHTML = '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>'; }
+
+  function renderChips() {
+    const box = $('chips'); box.textContent = '';
+    CHIPS[lang].forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', () => ask(t)); box.appendChild(b); });
+    q.placeholder = LANGS[lang].ph;
+  }
+  function reset() {
+    stopSpeaking();
+    chat.textContent = ''; history = []; memo = { intent: null, crop: null };
+    const g = bubble('bot', T.greet[lang]); addReplay(g, T.greet[lang]);
+    renderChips(); setStatus('ready');
+  }
+
+  /* ---------- offline understanding (used when Claude isn't available in this view) ---------- */
+  function offlineAnswer(text) {
+    let intent = null; for (const [k, re] of INTENTS) if (re.test(text)) { intent = k; break; }
+    let crop = null; for (const k in CROPS) if (CROPS[k].re.test(text)) { crop = k; break; }
+    let newPlace = null; for (const k in PLACE_RE) if (PLACE_RE[k].test(text)) { newPlace = k; break; }
+    if (newPlace) { place = newPlace; $('place').value = newPlace; }
+    if (!intent && crop) intent = 'price';
+    if (!intent && (newPlace || /\baur\b|\bte\b|और|ਅਤੇ|ਤੇ /i.test(text))) intent = memo.intent;
+    if (intent === 'price' && !crop && memo.intent === 'price' && newPlace) crop = memo.crop;
+    memo = { intent: intent || memo.intent, crop: crop || memo.crop };
+    const P = PLACES[place], pn = P.name[lang];
+    switch (intent) {
+      case 'price': return crop ? T.price[lang](pn, CROPS[crop][lang], P.mandi[crop]) : T.priceAll[lang](pn, P.mandi);
+      case 'weather': return T.weather[lang](pn, P.wx, T.cond[P.wx.cond][lang]);
+      case 'scheme': return T.scheme[lang];
+      case 'khaad': return T.khaad[lang];
+      case 'pest': return T.pest[lang];
+      default: return T.help[lang];
+    }
+  }
+
+  /* ---------- Claude-powered answer ---------- */
+  function buildPrompt(text) {
+    const L = LANGS[lang], P = PLACES[place];
+    const data = Object.entries(PLACES).map(([k, v]) =>
+      `${v.name.en}: mandi prices in Rs per quintal on ${DATE}: ` + Object.entries(v.mandi).map(([c, n]) => `${CROPS[c].en} ${n}`).join(', ') +
+      `. Tomorrow's weather: ${v.wx.cond === 'rain' ? 'light rain, ' + v.wx.chance + '% chance' : v.wx.cond === 'fog' ? 'dense morning fog then sunny, no rain' : 'clear, no rain'}, ${v.wx.min} to ${v.wx.max} °C.`).join('\n');
+    const convo = history.slice(-8).map(m => (m.role === 'user' ? 'Farmer: ' : 'Kisan Saathi: ') + m.content).join('\n');
+    return `You are Kisan Saathi, a friendly voice assistant for small and marginal farmers in India.
+Reply ONLY in ${L.name}, written in ${L.script} script${lang === 'bho' ? ' (real Bhojpuri words and grammar, e.g. "बा", "बानी", "रउआ", not standard Hindi)' : ''}. The farmer may write in romanized Hinglish or with spelling mistakes from speech recognition; understand it anyway.
+Your reply will be read aloud, so: 2 to 4 short, simple sentences, plain everyday words, no markdown, no lists, no emojis, no English unless it is a common word like DAP or CSC. Say numbers plainly with "रुपये प्रति क्विंटल" style units.
+The farmer's selected area is ${P.name.en}. Use it unless they name another place.
+For mandi prices and weather use ONLY the DEMO DATA below. Always name the mandi/place and the date, and say it is demo data. If the crop or place is not in the data, say you don't have that information yet. Never invent prices or forecasts.
+For government schemes, explain well-known central schemes (PM-KISAN, PM Fasal Bima Yojana, Kisan Credit Card, Soil Health Card, PM-KUSUM) simply, with eligibility and documents, and advise confirming at the official website, the nearest CSC or Krishi Vigyan Kendra.
+For crop disease, pests or pesticide doses, give only general guidance and advise showing the crop to the nearest Krishi Vigyan Kendra or agriculture officer, or calling the Kisan Call Centre 1800-180-1551.
+Do not give stock, trading or investment advice. If the question is not about farming, gently bring it back to farming.
+
+DEMO DATA (sample, not live):
+${data}
+${convo ? '\nConversation so far:\n' + convo : ''}
+Farmer: ${text}
+Kisan Saathi:`;
+  }
+
+  async function ask(raw) {
+    const text = (raw || '').trim();
+    if (!text || busy) return;
+    busy = true; send.disabled = true; q.value = ''; stopSpeaking();
+    bubble('user', text);
+    const el = bubble('bot', ''); typing(el); setStatus('think');
+    let answer = '';
+    if (sample) {
+      try {
+        const res = await sample(buildPrompt(text), {
+          modelTier: 'quick', cache: false,
+          onText: ({ text: t }) => { el.querySelector('p').textContent = clean(t); scrollChat(); },
+        });
+        answer = clean(res.text);
+      } catch (e) {
+        if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled' || e.code === 'capability_disabled' || e.code === 'capability_removed' || e.code === 'not_declared')) { sample = null; markEngine(); }
+        answer = offlineAnswer(text);
+      }
+    } else {
+      await new Promise(r => setTimeout(r, 550));
+      answer = offlineAnswer(text);
+    }
+    if (!answer) answer = T.help[lang];
+    el.querySelector('p').textContent = answer;
+    addReplay(el, answer);
+    history.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+    scrollChat();
+    busy = false; send.disabled = false;
+    if (voiceOn) speak(answer); else setStatus('ready');
+  }
+  const clean = s => (s || '').replace(/[*#_`>]/g, '').replace(/^\s*Kisan Saathi:\s*/i, '').trim();
+
+  /* ---------- speaking ---------- */
+  const synth = window.speechSynthesis;
+  let gender = 'female';
+  const FEMALE = /female|woman|lekha|kiyara|kalpana|swara|aditi|ananya|heera|veena|neerja|sangeeta|google\s*(हिन्दी|hindi)/i;
+  const MALE = /\bmale\b|\bman\b|hemant|madhur|aarav|kunal|rishi|prabhat|ravi|arjun|neel/i;
+  const voiceGender = v => FEMALE.test(v.name) ? 'female' : MALE.test(v.name) ? 'male' : null;
+  const norm = l => (l || '').replace('_', '-').toLowerCase();
+  function voicesFor(code) {
+    const pre = code.slice(0, 2);
+    return (synth ? synth.getVoices() : []).filter(v => norm(v.lang).startsWith(pre));
+  }
+  function pickVoice(code) {
+    const list = voicesFor(code);
+    if (!list.length) return null;
+    const score = v => (voiceGender(v) === gender ? 20 : 0) + (/natural|online|neural|enhanced|premium/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) + (norm(v.lang) === code.toLowerCase() ? 1 : 0);
+    const best = list.slice().sort((x, y) => score(y) - score(x))[0];
+    const exact = voiceGender(best) === gender;
+    // No real male voice on this device: lower the pitch of the best Hindi voice instead.
+    return { voice: best, pitch: (!exact && gender === 'male') ? 0.72 : (!exact && gender === 'female' && voiceGender(best) === 'male') ? 1.25 : 1, approx: !exact };
+  }
+  function canSpeak() { return !!synth || !!tts; }
+
+  // Turn written text into clean spoken phrases: no "comma", "exclamation" or "rupee sign" read aloud.
+  function phrases(text) {
+    const pct = lang === 'pa' ? ' ਪ੍ਰਤੀਸ਼ਤ' : ' प्रतिशत';
+    const s = (text || '')
+      .replace(/(\d),(?=\d)/g, '$1')
+      .replace(/(\d)\.(\d)/g, lang === 'pa' ? '$1 ਦਸ਼ਮਲਵ $2' : '$1 दशमलव $2')
+      .replace(/(\d)\s*%/g, '$1' + pct)
+      .replace(/₹\s*/g, '')
+      .replace(/(\d)-(?=\d)/g, '$1 ')
+      .replace(/[-–—]/g, ' ')
+      .replace(/[“”"‘’'`*#_~()\[\]{}<>|\/\\@&+=^]/g, ' ');
+    return s.split(/[।॥.!?¡¿,;:\n…]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => /[\p{L}\p{N}]/u.test(x));
+  }
+
+  function speakNative(parts) {
+    const pv = pickVoice(LANGS[lang].synth);
+    if (!synth || !pv) { setStatus('ready'); return false; }
+    try {
+      synth.cancel();
+      parts.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.voice = pv.voice; u.lang = pv.voice.lang; u.rate = 0.92; u.pitch = pv.pitch;
+        if (i === 0) u.onstart = () => setStatus('speak');
+        if (i === parts.length - 1) u.onend = () => setStatus('ready');
+        u.onerror = () => setStatus('ready');
+        synth.speak(u);
+      });
+      return true;
+    } catch { setStatus('ready'); return false; }
+  }
+  function claudeSpeaks() {
+    // Only use Claude's voice when it supports this language; otherwise it reads Hindi with an English accent.
+    return !!tts && !!ttsLangs && ttsLangs.includes(LANGS[lang].speak);
+  }
+  function speakClaude(parts) {
+    if (!claudeSpeaks()) return false;
+    setStatus('speak');
+    const language = LANGS[lang].speak;
+    tts.speak(parts.map(t => ({ text: t, language })), { voice: gender === 'male' ? 'rounded' : 'airy' }).then(() => setStatus('ready')).catch(e => {
+      if (e && e.code === 'not_granted') { tts = null; markEngine(); }
+      setStatus('ready');
+    });
+    return true;
+  }
+  // Browsers load their voice list a moment after the page opens; wait for it so the Hindi voice is found.
+  function voicesReady() {
+    if (!synth || synth.getVoices().length) return Promise.resolve();
+    return new Promise(res => {
+      const done = () => { try { synth.removeEventListener('voiceschanged', done); } catch {} res(); };
+      try { synth.addEventListener('voiceschanged', done); } catch {}
+      setTimeout(done, 2000);
+    });
+  }
+  let speakId = 0;
+  async function speak(text) {
+    const parts = phrases(text);
+    if (!parts.length) return;
+    const id = ++speakId;
+    await voicesReady();
+    if (id !== speakId) return;
+    // Prefer an Indian voice installed on the device: a real Hindi accent and a male/female choice.
+    if (speakNative(parts)) return;
+    if (speakClaude(parts)) return;
+    setStatus('ready');
+    markEngine();
+    const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+    setHint((lang === 'pa' ? 'No Punjabi voice is installed on this device, so answers are shown as text. ' : 'No Hindi voice is installed on this device, so answers are shown as text. ')
+      + (mac ? 'Add one in <b>Settings › Accessibility › Spoken Content › System Voice</b>.' : 'Add one in your device’s <b>text-to-speech settings</b> (Google Text-to-speech on Android).'));
+  }
+  function stopSpeaking() { try { tts && tts.stop(); } catch {} try { synth && synth.cancel(); } catch {} }
+  $('spk').addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    $('spk').setAttribute('aria-pressed', String(voiceOn));
+    $('spkLabel').textContent = voiceOn ? 'Voice on' : 'Voice off';
+    $('spkWave').style.display = voiceOn ? '' : 'none';
+    if (!voiceOn) { stopSpeaking(); setStatus('ready'); }
+  });
+
+  /* ---------- listening ---------- */
+  function setListening(on) {
+    listening = on; mic.classList.toggle('on', on);
+    mic.setAttribute('aria-label', on ? 'Stop listening' : 'Tap to speak');
+    setStatus(on ? 'listen' : 'ready');
+    if (on) setHint('<b>Listening…</b> speak now, tap the mic again when you’re done.');
+  }
+  function finishHeard() {
+    const t = (q.value || heard).trim(); heard = '';
+    setListening(false);
+    if (t) ask(t); else setHint('Didn’t catch that. Tap the mic and try again, or type your question.');
+  }
+  function noMic(reason) {
+    setListening(false);
+    const touch = matchMedia('(pointer: coarse)').matches;
+    setHint(reason + (touch ? ' Tip: tap the box and use the <b>mic on your phone keyboard</b> to speak.' : ' You can type your question or tap a sample below.'));
+    q.focus();
+  }
+
+  mic.addEventListener('click', () => {
+    stopSpeaking();
+    if (dict) {
+      if (listening || dict.active()) { dict.stop().catch(() => {}); return; }
+      heard = ''; q.value = '';
+      dict.start({ language: LANGS[lang].dict }).then(() => setListening(true)).catch(e => {
+        const c = e && e.code;
+        if (c === 'not_granted') { dict = null; markEngine(); noMic('Microphone permission was declined.'); }
+        else if (c === 'unavailable') noMic(lang === 'pa' ? 'Punjabi voice input isn’t available here yet. Try हिन्दी or type.' : 'Voice input isn’t available right now.');
+        else if (c === 'dismissed') noMic('Microphone prompt was closed. Tap the mic to try again.');
+        else noMic('Couldn’t start the microphone.');
+      });
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      if (listening && nativeRec) { nativeRec.stop(); return; }
+      try {
+        nativeRec = new SR(); nativeRec.lang = LANGS[lang].synth; nativeRec.interimResults = true; nativeRec.continuous = false;
+        let finalTxt = '';
+        nativeRec.onresult = ev => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; } q.value = (finalTxt + ' ' + interim).trim(); };
+        nativeRec.onerror = ev => { nativeRec = null; noMic(ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Microphone isn’t allowed in this view.' : 'Couldn’t hear clearly.'); };
+        nativeRec.onend = () => { if (listening) finishHeard(); nativeRec = null; };
+        nativeRec.start(); setListening(true);
+      } catch { noMic('Voice input isn’t available in this browser.'); }
+      return;
+    }
+    noMic('Voice input isn’t available in this browser.');
+  });
+
+  $('composer').addEventListener('submit', e => { e.preventDefault(); if (listening && dict) dict.stop().catch(() => {}); ask(q.value); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.lang === lang) return;
+    lang = b.dataset.lang;
+    document.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reset(); markEngine();
+  }));
+  $('place').addEventListener('change', e => { place = e.target.value; });
+  document.querySelectorAll('[data-gender]').forEach(b => b.addEventListener('click', () => {
+    gender = b.dataset.gender;
+    document.querySelectorAll('[data-gender]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    markEngine();
+    speak(gender === 'male' ? (lang === 'pa' ? 'ਮੈਂ ਕਿਸਾਨ ਸਾਥੀ ਹਾਂ' : 'नमस्ते, मैं किसान साथी हूँ') : (lang === 'pa' ? 'ਮੈਂ ਕਿਸਾਨ ਸਾਥੀ ਹਾਂ' : 'नमस्ते, मैं किसान साथी हूँ'));
+  }));
+  if (synth) { try { synth.getVoices(); synth.addEventListener('voiceschanged', () => markEngine()); } catch {} }
+
+  /* ---------- capability detection ---------- */
+  function markEngine() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const eIn = $('eIn'), eB = $('eBrain'), eO = $('eOut');
+    eIn.textContent = dict ? 'Mic: on' : SR ? 'Mic: browser' : 'Mic: type instead';
+    eIn.className = (dict || SR) ? 'ok' : '';
+    eB.textContent = sample ? 'Answers: Claude AI' : 'Answers: offline demo';
+    eB.className = sample ? 'ok' : '';
+    const pv = pickVoice(LANGS[lang].synth);
+    eO.textContent = pv ? 'Voice: ' + pv.voice.name.replace(/\s*\(.*\)\s*/, ' ').trim() + (pv.approx && gender === 'male' ? ' (deeper)' : '') : claudeSpeaks() ? 'Voice: Claude' : (synth && !synth.getVoices().length) ? 'Voice: loading' : 'Voice: text only';
+    eO.className = (pv || claudeSpeaks()) ? 'ok' : '';
+    if (!dict && !SR) setHint('Voice input isn’t available here. ' + (matchMedia('(pointer: coarse)').matches ? 'Use the <b>mic on your phone keyboard</b>, or tap a sample question.' : 'Type your question or tap a sample question.'));
+  }
+
+  reset();
+  markEngine();
+
+  const use = window.claude && window.claude.use;
+  if (use) {
+    Promise.all([
+      window.claude.use('dictation').catch(() => null),
+      window.claude.use('tts').catch(() => null),
+      window.claude.use('sample').catch(() => null),
+    ]).then(async ([d, t, s]) => {
+      dict = d; tts = t; sample = s;
+      if (tts && tts.languages) ttsLangs = await tts.languages().catch(() => null);
+      if (dict) {
+        dict.onPartial(({ text }) => { q.value = (heard + ' ' + text).trim(); });
+        dict.onFinal(({ text }) => { heard = (heard + ' ' + text).trim(); q.value = heard; });
+        dict.onState(({ state, reason }) => {
+          if (state === 'listening') setListening(true);
+          if (state === 'idle' && listening) {
+            if (reason === 'not_granted') { dict = null; markEngine(); noMic('Microphone permission was declined.'); return; }
+            finishHeard();
+          }
+        });
+      }
+      if (tts) tts.onState(({ state }) => { if (state === 'speaking') setStatus('speak'); else if (state === 'idle' && !busy && !listening) setStatus('ready'); });
+      markEngine();
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
