@@ -796,7 +796,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space
   const INTENTS = [
     ['pest', /\brog\b|keet|keeda|kida|keede|pest|disease|bimari|beemari|dawai|dawa|spray|रोग|कीड़|कीट|बीमारी|दवा|ਰੋਗ|ਕੀੜ|ਬਿਮਾਰੀ|ਦਵਾਈ/i],
     ['khaad', /khaad|khad\b|fertili|urea|\bdap\b|npk|खाद|यूरिया|ਖਾਦ|ਯੂਰੀਆ/i],
-    ['weather', /baa?rish|barkha|mausam|mosam|weather|rain|meenh|minh|garmi|thand|dhund|kohra|बारिश|बरखा|मौसम|कोहरा|ठंड|ਮੀਂਹ|ਮੌਸਮ|ਬਾਰਿਸ਼|ਧੁੰਦ/i],
+    ['weather', /baa?rish|barkha|mausam|mosam|weather|rain|meenh|minh|garmi|thand|dhund|kohra|बारिश|बरसात|बरखा|मौसम|कोहरा|ठंड|ਮੀਂਹ|ਮੌਸਮ|ਬਾਰਿਸ਼|ਧੁੰਦ/i],
     ['scheme', /yojana|yojna|scheme|sarkaa?r|pm.?kisan|subsidy|bima|loan|karj|karz|योजना|सरकार|बीमा|ਯੋਜਨਾ|ਸਰਕਾਰ|ਬੀਮਾ/i],
     ['price', /bhaa?v|bhaa\b|bhav|daam|\bdam\b|rate|price|mandi|keemat|kimat|भाव|दाम|रेट|मंडी|कीमत|ਭਾਅ|ਰੇਟ|ਮੰਡੀ|ਕੀਮਤ/i],
   ];
@@ -1171,8 +1171,94 @@ Kisan Saathi:`;
     q.focus();
   }
 
+  /* ---------- built-in speech engine (Whisper running inside the browser) ----------
+     Used when the browser has no speech service (Firefox, Brave, Arc, some networks). */
+  let engine = null;            // null = auto, 'whisper' = built-in engine
+  let whisperP = null, recorder = null, recStream = null, recTimer = null;
+  const brave = !!navigator.brave;
+  function loadWhisper() {
+    if (!whisperP) {
+      whisperP = (async () => {
+        const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');
+        T.env.allowLocalModels = false;
+        const files = {};
+        return T.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+          dtype: 'q8', device: 'wasm',
+          progress_callback: p => {
+            if (p.file && p.total) { files[p.file] = [p.loaded || 0, p.total]; }
+            if (engine === 'whisper' && !listening && whisperState === 'loading') {
+              let l = 0, t = 0; Object.values(files).forEach(([x, y]) => { l += x; t += y; });
+              if (t > 5e6) setHint('Getting the voice engine ready (one time)… <b>' + Math.min(99, Math.round(l / t * 100)) + '%</b>');
+            }
+          },
+        });
+      })();
+      whisperState = 'loading';
+      whisperP.then(() => { whisperState = 'ready'; if (engine === 'whisper' && !listening) setHint('Voice engine ready. <b>Tap the mic</b> and speak.'); markEngine(); })
+        .catch(() => { whisperState = 'failed'; whisperP = null; markEngine(); });
+    }
+    return whisperP;
+  }
+  let whisperState = 'idle';
+  function useWhisper(msg) {
+    engine = 'whisper';
+    loadWhisper();
+    markEngine();
+    if (msg) setHint(msg);
+  }
+  async function startRecording() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { noMic('This browser can’t record audio.'); return; }
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      noMic(e && e.name === 'NotAllowedError' ? 'Microphone is blocked. Click the lock icon next to the address bar, allow the microphone, then tap the mic again.' : 'No microphone was found.');
+      return;
+    }
+    const chunks = [];
+    recorder = new MediaRecorder(recStream);
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      clearTimeout(recTimer);
+      recStream.getTracks().forEach(t => t.stop());
+      transcribe(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
+      recorder = null;
+    };
+    recorder.start();
+    setListening(true);
+    setHint('<b>Listening…</b> speak now, then tap the mic to finish.');
+    recTimer = setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 10000);
+  }
+  async function transcribe(blob) {
+    setListening(false);
+    setStatus('think');
+    setHint(whisperState === 'ready' ? 'Understanding what you said…' : 'Getting the voice engine ready (one time)…');
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx({ sampleRate: 16000 });
+      const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+      try { ctx.close(); } catch {}
+      const w = await loadWhisper();
+      setHint('Understanding what you said…');
+      const out = await w(audio.getChannelData(0), { language: lang === 'pa' ? 'punjabi' : 'hindi', task: 'transcribe' });
+      const text = (out && out.text || '').replace(/\[.*?\]|\(.*?\)/g, '').trim();
+      setStatus('ready');
+      if (text && text.length > 1) { setHint('Tap the mic and speak. Tap again to finish.'); ask(text); }
+      else setHint('Didn’t catch that. Tap the mic and speak a little louder.');
+    } catch (e) {
+      setStatus('ready');
+      setHint('The voice engine couldn’t load on this network. Type your question or tap a sample below.');
+    }
+  }
+
+  if (location.hostname === 'localhost') window.__ksTest = { transcribe, useWhisper };
   mic.addEventListener('click', () => {
     stopSpeaking();
+    unlockAudio();
+    if (engine === 'whisper') {
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      startRecording();
+      return;
+    }
     if (dict) {
       if (listening || dict.active()) { dict.stop().catch(() => {}); return; }
       heard = ''; q.value = '';
@@ -1187,31 +1273,37 @@ Kisan Saathi:`;
       return;
     }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SR) {
+    if (SR && !brave) {
       if (listening && nativeRec) { nativeRec.stop(); return; }
       try {
-        unlockAudio(); nativeRec = new SR(); nativeRec.lang = LANGS[lang].synth; nativeRec.maxAlternatives = 1; nativeRec.interimResults = true; nativeRec.continuous = false;
-        let finalTxt = '';
-        nativeRec.onresult = ev => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; } q.value = (finalTxt + ' ' + interim).trim(); };
+        nativeRec = new SR(); nativeRec.lang = LANGS[lang].synth; nativeRec.maxAlternatives = 1; nativeRec.interimResults = true; nativeRec.continuous = false;
+        let finalTxt = '', gotAny = false;
+        nativeRec.onresult = ev => { gotAny = true; let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; } q.value = (finalTxt + ' ' + interim).trim(); };
         nativeRec.onerror = ev => {
           nativeRec = null;
+          const e = ev.error;
+          if (e === 'network' || e === 'service-not-allowed' || e === 'language-not-supported') {
+            // The browser's own speech service isn't reachable: switch to the built-in engine.
+            setListening(false);
+            useWhisper('Switched to the built-in voice engine. <b>Tap the mic again</b> and speak.');
+            return;
+          }
           const msg = {
             'not-allowed': 'Microphone is blocked. Click the lock icon next to the address bar, allow the microphone, then tap the mic again.',
-            'service-not-allowed': 'Speech recognition is turned off on this device. On iPhone or Mac, turn on Dictation in Settings, or use Chrome.',
             'audio-capture': 'No microphone was found. Check that one is connected.',
-            'network': 'Speech recognition needs internet and works best in Google Chrome.',
             'no-speech': 'Didn’t hear anything. Tap the mic and speak a little louder.',
             'aborted': 'Stopped listening.',
-            'language-not-supported': 'This language isn’t supported for voice here. Try हिन्दी.',
-          }[ev.error] || 'Couldn’t hear clearly. Tap the mic and try again.';
+          }[e] || 'Couldn’t hear clearly. Tap the mic and try again.';
           noMic(msg);
         };
         nativeRec.onend = () => { if (listening) finishHeard(); nativeRec = null; };
         nativeRec.start(); setListening(true);
-      } catch { noMic('Voice input isn’t available in this browser.'); }
+      } catch { useWhisper(); startRecording(); }
       return;
     }
-    noMic('Voice input isn’t available in this browser.');
+    // No speech service in this browser: record and understand on the device.
+    useWhisper();
+    startRecording();
   });
 
   $('composer').addEventListener('submit', e => { e.preventDefault(); if (listening && dict) dict.stop().catch(() => {}); ask(q.value); });
@@ -1234,14 +1326,15 @@ Kisan Saathi:`;
   function markEngine() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const eIn = $('eIn'), eB = $('eBrain'), eO = $('eOut');
-    eIn.textContent = dict ? 'Mic: on' : SR ? 'Mic: browser' : 'Mic: type instead';
-    eIn.className = (dict || SR) ? 'ok' : '';
+    const rec = !!(navigator.mediaDevices && window.MediaRecorder);
+    eIn.textContent = engine === 'whisper' ? (whisperState === 'ready' ? 'Mic: built-in engine' : whisperState === 'failed' ? 'Mic: type instead' : 'Mic: loading engine') : dict ? 'Mic: on' : (SR && !brave) ? 'Mic: browser' : rec ? 'Mic: built-in engine' : 'Mic: type instead';
+    eIn.className = (engine === 'whisper' ? whisperState !== 'failed' : (dict || SR || rec)) ? 'ok' : '';
     eB.textContent = sample ? 'Answers: Claude AI' : 'Answers: offline demo';
     eB.className = sample ? 'ok' : '';
     const pv = pickVoice(LANGS[lang].synth);
     eO.textContent = (cloudOk && !window.claude) ? (lang === 'pa' ? 'Voice: Punjabi' : 'Voice: Hindi') + (gender === 'male' ? ' · male' : ' · female') : pv ? 'Voice: ' + pv.voice.name.replace(/\s*\(.*\)\s*/, ' ').trim() + (pv.approx && gender === 'male' ? ' (deeper)' : '') : claudeSpeaks() ? 'Voice: Claude' : (synth && !synth.getVoices().length) ? 'Voice: loading' : 'Voice: text only';
     eO.className = ((cloudOk && !window.claude) || pv || claudeSpeaks()) ? 'ok' : '';
-    if (!dict && !SR) setHint('Voice input isn’t available here. ' + (matchMedia('(pointer: coarse)').matches ? 'Use the <b>mic on your phone keyboard</b>, or tap a sample question.' : 'Type your question or tap a sample question.'));
+    if (!dict && !SR && !rec) setHint('Voice input isn’t available here. ' + (matchMedia('(pointer: coarse)').matches ? 'Use the <b>mic on your phone keyboard</b>, or tap a sample question.' : 'Type your question or tap a sample question.'));
   }
 
   reset();
